@@ -22,7 +22,7 @@ GET {{EmergencyFund_HostAddress}}/api/deposits/2a2d2863-eaf9-4b1a-b0fa-09df7e825
 ###
 
 GET {{EmergencyFund_HostAddress}}/api/deposits/
-
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJFbWVyZ2VuY3lGdW5kLldlYiIsImlzcyI6IkVtZXJnZW5jeUZ1bmQiLCJleHAiOjE3OTYxMzMyMjksInN1YiI6ImM2ZDViMjk2LTNlODEtNGExZC04YzVmLWQ2ZDNmMTU2NmFmZSIsImVtYWlsIjoicXNudG9uQGdtYWlsLmNvbSIsImlhdCI6MTc5NjEzMzE2OSwibmJmIjoxNzk2MTMzMTY5fQ.urqH_iruEE6ABuEH8IeA0DyGqAdwDZN0i3T21z3j8Pg
 ###
 
 
@@ -51,5 +51,30 @@ Content-Type: application/json
 {
   "sum": 350000
 }
+
+###
+
+POST {{EmergencyFund_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+   "email": "qsnton@gmail.com",
+   "name": "ффф",
+   "password": "thatsddddd"
+}
+
+###
+
+POST {{EmergencyFund_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "Qsnton@gmail.com",
+  "password": "thatsddddd"
+}
+
+###
+
+GET {{EmergencyFund_HostAddress}}/api/health
 
 ###

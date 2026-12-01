@@ -1,11 +1,13 @@
 ﻿using EmergencyFund.Contracts.Deposits;
 using EmergencyFund.Models.Enums;
 using EmergencyFund.Services.Deposits;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmergencyFund.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/deposits")]
     public class DepositsController : ControllerBase
     {

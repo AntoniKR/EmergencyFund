@@ -1,10 +1,20 @@
 using EmergencyFund.ExceptionHandler;
+using EmergencyFund.Models;
 using EmergencyFund.Options;
 using EmergencyFund.Repositories;
 using EmergencyFund.Repositories.DepositRepository;
 using EmergencyFund.Repositories.GoalRepository;
+using EmergencyFund.Repositories.UserRepository;
+using EmergencyFund.Services.Auth;
 using EmergencyFund.Services.Deposits;
 using EmergencyFund.Services.Goals;
+using EmergencyFund.Services.JwtToken;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens.Experimental;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -37,18 +47,50 @@ namespace EmergencyFund
             builder.Services.AddSingleton<IDepositRepository, InMemoryDepositRepository>();
             builder.Services.AddScoped<IGoalService, GoalService>();
             builder.Services.AddSingleton<IGoalRepository, InMemoryGoalRepository>();
+            builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+            builder.Services.AddSingleton<TokenGenerator>();
 
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
             builder.Logging.AddSimpleConsole(options => options.IncludeScopes = true);
+            builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
             builder.Services.AddOptions<DepositCalculationOptions>()
                 .BindConfiguration(DepositCalculationOptions.SectionName)
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
+            builder.Services.AddOptions<JwtOptions>()
+                .BindConfiguration(JwtOptions.SectionName)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
 
-            var app = builder.Build();
-            Console.WriteLine($"DaysInYear = {app.Configuration["DepositCalculation:DaysInYear"]}");
+            builder.Services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer();
+
+            builder.Services
+                .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+                {
+                    var jwt = jwtOptions.Value;
+                    bearer.MapInboundClaims = false;
+                    bearer.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = jwt.Issuer,
+                        ValidateAudience = true,
+                        ValidAudience = jwt.Audience,
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.FromSeconds(30),
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key))
+                    };
+                });
+
+
+
+            var app = builder.Build();            
             app.UseExceptionHandler();  // Для обработки всяких ошибок с помощью класса GlobalExceptionHandler
 
             // Configure the HTTP request pipeline.

@@ -1,11 +1,13 @@
 ﻿using EmergencyFund.Contracts.Goal;
 using EmergencyFund.Models;
 using EmergencyFund.Services.Goals;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmergencyFund.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/goal")]
     public class GoalController : ControllerBase
     {
