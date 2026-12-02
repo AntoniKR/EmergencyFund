@@ -80,6 +80,9 @@ async function readProblemMessages(response) {
     if (problem.errors) {
       return Object.values(problem.errors).flat();
     }
+    if (problem.detail) {
+      return [problem.detail];
+    }
     if (problem.title) {
       return [problem.title];
     }
@@ -87,6 +90,110 @@ async function readProblemMessages(response) {
     // тело не JSON — покажем общее сообщение
   }
   return [];
+}
+
+// ---------- Вход и токен ----------
+// Токен хранится в sessionStorage: он живёт, пока открыта вкладка, и не переживает её закрытие.
+// Любой скрипт на странице может его прочитать, поэтому главная защита — не допускать XSS
+// (весь пользовательский текст выводится через textContent, см. el()).
+
+const TOKEN_KEY = 'emergencyFund.token';
+const EXPIRES_KEY = 'emergencyFund.expiresAt';
+const EMAIL_KEY = 'emergencyFund.email';
+
+function saveSession(token, expiresAt, email) {
+  try {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(EXPIRES_KEY, expiresAt);
+    sessionStorage.setItem(EMAIL_KEY, email);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearSession() {
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(EXPIRES_KEY);
+    sessionStorage.removeItem(EMAIL_KEY);
+  } catch {
+    // хранилище недоступно — удалять нечего
+  }
+}
+
+// Токен, если он есть и ещё не истёк по expiresAt; иначе null.
+function readToken() {
+  try {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    const expiresAt = sessionStorage.getItem(EXPIRES_KEY);
+    if (!token || !expiresAt) {
+      return null;
+    }
+    if (new Date(expiresAt) <= new Date()) {
+      clearSession();
+      return null;
+    }
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+function readEmail() {
+  try {
+    return sessionStorage.getItem(EMAIL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function goToLogin() {
+  location.replace('/login.html');
+}
+
+// Для защищённых страниц: без действующего токена отправляет на вход.
+function requireLogin() {
+  if (readToken() === null) {
+    goToLogin();
+    return false;
+  }
+  return true;
+}
+
+// fetch с заголовком Authorization. На 401 (токен истёк или неверен) — снова на вход.
+async function apiFetch(url, options = {}) {
+  const token = readToken();
+  if (token === null) {
+    goToLogin();
+    throw new Error('Нет действующего токена');
+  }
+  const headers = new Headers(options.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+
+  const response = await fetch(url, { ...options, headers });
+  if (response.status === 401) {
+    clearSession();
+    goToLogin();
+    throw new Error('Сессия истекла');
+  }
+  return response;
+}
+
+// Имя вошедшего и кнопка выхода в шапке. Выход — это удаление токена в браузере:
+// сервер выданные токены не хранит, отзывать на нём нечего.
+function setupAccountBar() {
+  const email = document.getElementById('account-email');
+  if (email) {
+    email.textContent = readEmail();
+  }
+  const logout = document.getElementById('logout');
+  if (logout) {
+    logout.addEventListener('click', () => {
+      clearSession();
+      goToLogin();
+    });
+  }
 }
 
 async function checkHealth() {

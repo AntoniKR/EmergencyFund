@@ -1,8 +1,8 @@
 ﻿using EmergencyFund.Contracts.Deposits;
-using EmergencyFund.Models.Enums;
 using EmergencyFund.Services.Deposits;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using EmergencyFund.Extensions;
 
 namespace EmergencyFund.Controllers
 {
@@ -20,13 +20,13 @@ namespace EmergencyFund.Controllers
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<DepositResponse>>> GetAll()
         {
-            var result = await _depositService.GetAllAsync();
+            var result = await _depositService.GetAllAsync(User.GetUserId());
             return Ok(result);
         }
         [HttpGet("{id}")]
         public async Task<ActionResult<DepositResponse>> GetById(Guid id)
         {
-            var result = await _depositService.GetByIdAsync(id);
+            var result = await _depositService.GetByIdAsync(User.GetUserId(), id);
             if(result is null)
                 return NotFound();
 
@@ -35,25 +35,24 @@ namespace EmergencyFund.Controllers
         [HttpPost]
         public async Task<ActionResult<DepositResponse>> Create(CreateDepositRequest request)
         {
-            var deposit = await _depositService.CreateAsync(request);
+            var deposit = await _depositService.CreateAsync(User.GetUserId(), request);
 
             return CreatedAtAction(nameof(GetById), new { id  = deposit.Id }, deposit);
         }
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            bool result = await _depositService.DeleteAsync(id);
+            bool result = await _depositService.DeleteAsync(User.GetUserId(), id);
             return result ? NoContent() : NotFound();
         }
 
         [HttpPatch("{id}")]
         public async Task<ActionResult<DepositResponse>> Update(Guid id, UpdateDepositRequest request)
         {
-            var result = await _depositService.UpdateAsync(id, request);
+            var result = await _depositService.UpdateAsync(User.GetUserId(), id, request);
             if(result is null)
-                return NotFound(result);
+                return NotFound();
             return result;
         }
-
     }
 }

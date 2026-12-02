@@ -1,6 +1,8 @@
 ﻿using EmergencyFund.Contracts.Auth;
 using EmergencyFund.Services.Auth;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace EmergencyFund.Controllers
 {

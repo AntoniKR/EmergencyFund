@@ -40,7 +40,7 @@ function showListMessage(text) {
 
 async function loadDeposits() {
   try {
-    const response = await fetch(API);
+    const response = await apiFetch(API);
     if (!response.ok) {
       showListMessage(`Список не загрузился: сервер ответил ${response.status}.`);
       return;
@@ -115,7 +115,7 @@ async function deleteDeposit(deposit) {
     return;
   }
   try {
-    const response = await fetch(`${API}/${deposit.id}`, { method: 'DELETE' });
+    const response = await apiFetch(`${API}/${deposit.id}`, { method: 'DELETE' });
     if (response.status === 204) {
       showListMessage(`Удалено: «${deposit.name}».`);
     } else if (response.status === 404) {
@@ -195,7 +195,7 @@ form.addEventListener('submit', async (event) => {
 
   submitButton.disabled = true;
   try {
-    const response = await fetch(API, {
+    const response = await apiFetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -222,6 +222,9 @@ form.addEventListener('submit', async (event) => {
 
 fields.type.addEventListener('change', updateTermVisibility);
 
-resetFormDefaults();
-loadDeposits();
+if (requireLogin()) {
+  setupAccountBar();
+  resetFormDefaults();
+  loadDeposits();
+}
 checkHealth();

@@ -4,9 +4,9 @@ namespace EmergencyFund.Repositories.GoalRepository
 {
     public interface IGoalRepository
     {
-        Task<Goal?> GetAsync();
-        Task<Goal> SetGoalAsync(Goal goal);
-        Task<bool> DeleteGoalAsync();
+        Task<Goal?> GetAsync(Guid userId);
+        Task<Goal> SetGoalAsync(Guid userId, Goal goal);
+        Task<bool> DeleteGoalAsync(Guid userId);
     }
 }
  

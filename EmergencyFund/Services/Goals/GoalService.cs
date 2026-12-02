@@ -15,18 +15,18 @@ namespace EmergencyFund.Services.Goals
             _repoGoal = repoGoal;
         }      
 
-        public async Task<GoalResponse?> GetAsync()
+        public async Task<GoalResponse?> GetAsync(Guid userId)
         {
-            var goal = await _repoGoal.GetAsync();
+            var goal = await _repoGoal.GetAsync(userId);
             if(goal is null)
             {
                 return null;
             }
-            decimal currentAmount = await GetCurrentAmountAsync();
+            decimal currentAmount = await GetCurrentAmountAsync(userId);
             return ToResponse(goal, currentAmount);
         }
 
-        public async Task<GoalResponse> SetAsync(SetGoalRequest request)
+        public async Task<GoalResponse> SetAsync(Guid userId, SetGoalRequest request)
         {
             Goal goal = new Goal
             {
@@ -34,19 +34,19 @@ namespace EmergencyFund.Services.Goals
                 Months = request.Months.Value,
                 MonthlySavings = request.MonthlySavings.Value
             };
-            await _repoGoal.SetGoalAsync(goal);
-            decimal currentAmount = await GetCurrentAmountAsync();
+            await _repoGoal.SetGoalAsync(userId, goal);
+            decimal currentAmount = await GetCurrentAmountAsync(userId);
             return ToResponse(goal, currentAmount);
         }
 
-        public async Task<bool> DeleteAsync()
+        public async Task<bool> DeleteAsync(Guid userId)
         {
-            return await _repoGoal.DeleteGoalAsync();
+            return await _repoGoal.DeleteGoalAsync(userId);
         }
 
-        private async Task<decimal> GetCurrentAmountAsync()
+        private async Task<decimal> GetCurrentAmountAsync(Guid userId)
         {
-            IReadOnlyList<Deposit> sumDeposits = await _repoDeposits.GetAllAsync();
+            IReadOnlyList<Deposit> sumDeposits = await _repoDeposits.GetAllAsync(userId);
             decimal currentAmount = sumDeposits.Sum(s => s.Sum);
             return currentAmount;
         }

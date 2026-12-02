@@ -1,29 +1,29 @@
 ﻿using EmergencyFund.Models;
 using EmergencyFund.Repositories.GoalRepository;
+using System.Collections.Concurrent;
 
 namespace EmergencyFund.Repositories
 {
     public class InMemoryGoalRepository : IGoalRepository
     {
-        private Goal? _goal;
-        public Task<Goal?> GetAsync()
-        {            
-            return Task.FromResult(_goal);
+        private readonly ConcurrentDictionary<Guid, Goal> _goals = new();
+        public Task<Goal?> GetAsync(Guid userId)
+        {
+            if(_goals.TryGetValue(userId, out var goal))
+                return Task.FromResult<Goal?>(goal);
+
+            return Task.FromResult<Goal?>(null);
         }
 
-        public Task<Goal> SetGoalAsync(Goal goal)
+        public Task<Goal> SetGoalAsync(Guid userId, Goal goal)
         {
-            _goal = goal;
-            return Task.FromResult(_goal);
+            _goals[userId] = goal;
+            return Task.FromResult(goal);
         }
 
-        public Task<bool> DeleteGoalAsync()
+        public Task<bool> DeleteGoalAsync(Guid userId)
         {
-
-            Goal? oldGoal = Interlocked.Exchange(ref _goal, null);
-
-            // Если старая цель и так была Null, то возвращаем false для обработки в сервисе с ошибкой 404
-            return Task.FromResult(oldGoal is not null);
+            return Task.FromResult(_goals.TryRemove(userId, out _));
         }
     }
 }

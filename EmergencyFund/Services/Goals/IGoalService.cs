@@ -4,8 +4,8 @@ namespace EmergencyFund.Services.Goals
 {
     public interface IGoalService
     {
-        Task<GoalResponse> GetAsync();
-        Task<GoalResponse> SetAsync(SetGoalRequest request);
-        Task<bool> DeleteAsync();
+        Task<GoalResponse> GetAsync(Guid userId);
+        Task<GoalResponse> SetAsync(Guid userId, SetGoalRequest request);
+        Task<bool> DeleteAsync(Guid userId);
     }
 }

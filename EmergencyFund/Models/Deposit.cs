@@ -5,6 +5,7 @@ namespace EmergencyFund.Models
     public class Deposit
     {
         public Guid Id { get; set; } = Guid.NewGuid();  // Id
+        public Guid UserId { get; set; }                // Привязка вклада к юзеру
         public required string Name { get; set; }       // Название вклада
         public DepositType Type { get; set; }           // Тип вклада
         public decimal Sum { get; set; }                // Сумма вклада

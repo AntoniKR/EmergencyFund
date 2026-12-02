@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Подушка безопасности</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/js/common.js" defer></script>
+  <script src="/js/login.js" defer></script>
+</head>
+<body>
+  <main class="page auth">
+    <header>
+      <h1>Подушка безопасности</h1>
+    </header>
+
+    <section id="login-section" aria-labelledby="login-title">
+      <h2 id="login-title">Вход</h2>
+      <form class="form" id="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="login-password">Пароль</label>
+          <input id="login-password" type="password" autocomplete="current-password">
+        </div>
+        <div class="form-errors" id="login-errors" role="alert" hidden></div>
+        <div class="form-actions">
+          <button class="submit" id="login-submit" type="submit">Войти</button>
+        </div>
+      </form>
+      <p class="auth-switch">Нет учётной записи? <button class="link-button" id="show-register" type="button">Зарегистрироваться</button></p>
+    </section>
+
+    <section id="register-section" aria-labelledby="register-title" hidden>
+      <h2 id="register-title">Регистрация</h2>
+      <form class="form" id="register-form" novalidate>
+        <div class="field">
+          <label for="register-name">Имя</label>
+          <input id="register-name" type="text" maxlength="50" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="register-email">Email</label>
+          <input id="register-email" type="email" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="register-password">Пароль</label>
+          <input id="register-password" type="password" minlength="8" maxlength="128" autocomplete="new-password">
+          <p class="hint">От 8 до 128 символов.</p>
+        </div>
+        <div class="form-errors" id="register-errors" role="alert" hidden></div>
+        <div class="form-actions">
+          <button class="submit" id="register-submit" type="submit">Зарегистрироваться</button>
+        </div>
+      </form>
+      <p class="auth-switch">Уже зарегистрированы? <button class="link-button" id="show-login" type="button">Войти</button></p>
+    </section>
+
+    <footer class="footer">
+      <span id="api-status">Проверяю связь с сервером…</span>
+    </footer>
+  </main>
+</body>
+</html>

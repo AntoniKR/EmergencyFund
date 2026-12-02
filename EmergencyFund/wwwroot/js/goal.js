@@ -15,7 +15,7 @@ const goalDelete = document.getElementById('goal-delete');
 
 async function loadGoal() {
   try {
-    const response = await fetch(GOAL_API);
+    const response = await apiFetch(GOAL_API);
     if (response.status === 404) {
       renderGoal(null);
       return;
@@ -120,7 +120,7 @@ goalForm.addEventListener('submit', async (event) => {
 
   goalSubmit.disabled = true;
   try {
-    const response = await fetch(GOAL_API, {
+    const response = await apiFetch(GOAL_API, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -146,7 +146,7 @@ goalDelete.addEventListener('click', async () => {
     return;
   }
   try {
-    const response = await fetch(GOAL_API, { method: 'DELETE' });
+    const response = await apiFetch(GOAL_API, { method: 'DELETE' });
     if (response.status === 204 || response.status === 404) {
       goalForm.reset();
       showErrors(goalErrors, []);
@@ -159,5 +159,8 @@ goalDelete.addEventListener('click', async () => {
   }
 });
 
-loadGoal();
+if (requireLogin()) {
+  setupAccountBar();
+  loadGoal();
+}
 checkHealth();

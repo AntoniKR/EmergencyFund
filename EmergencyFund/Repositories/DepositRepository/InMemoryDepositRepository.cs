@@ -7,9 +7,10 @@ namespace EmergencyFund.Repositories.DepositRepository
     {
         private readonly ConcurrentDictionary<Guid, Deposit> _deposits = new();
 
-        public Task<IReadOnlyList<Deposit>> GetAllAsync()
+        public Task<IReadOnlyList<Deposit>> GetAllAsync(Guid userId)
         {
             IReadOnlyList<Deposit> deposits = _deposits.Values
+                .Where(d => d.UserId == userId)
                 .OrderBy(d => d.StartDate)
                 .ThenBy(d => d.Id)
                 .ToList();
@@ -17,9 +18,9 @@ namespace EmergencyFund.Repositories.DepositRepository
             return Task.FromResult(deposits);
         }
 
-        public Task<Deposit?> GetByIdAsync(Guid id)
-        {
-            if(_deposits.TryGetValue(id, out var deposit))
+        public Task<Deposit?> GetByIdAsync(Guid userId, Guid id)
+        {          
+            if (_deposits.TryGetValue(id, out var deposit) && deposit.UserId == userId)
             {
                 return Task.FromResult<Deposit?>(deposit);
             }
@@ -33,11 +34,12 @@ namespace EmergencyFund.Repositories.DepositRepository
             throw new ArgumentException("Такой вклад уже существует");
         }
 
-        public Task<bool> DeleteAsync(Guid id)
+        public Task<bool> DeleteAsync(Guid userId, Guid id)
         {
+            if (!_deposits.TryGetValue(id, out var deposit) || deposit.UserId != userId)
+                return Task.FromResult(false);
             return Task.FromResult(_deposits.TryRemove(id, out _));
         }
-
 
         public Task<bool> UpdateAsync(Deposit deposit)
         {

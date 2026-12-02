@@ -1,13 +1,20 @@
 @EmergencyFund_HostAddress = https://localhost:7096
+@tokenA = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJFbWVyZ2VuY3lGdW5kLldlYiIsImlzcyI6IkVtZXJnZW5jeUZ1bmQiLCJleHAiOjE3OTYyMTI5NDYsInN1YiI6ImVhYTNhZjI5LTE1ZmYtNGI4Zi1hOWEyLWExYTcxNDQ2MmUwZCIsImVtYWlsIjoicGV0cm9AZ21haWwuY29tIiwiaWF0IjoxNzk2MjExNDQ2LCJuYmYiOjE3OTYyMTE0NDZ9.4H0kwxjoXMqG2krPt1zXx2WVC5cBNFSlZp-9yG9CBcw
+  
+  
 
+@tokenB = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJFbWVyZ2VuY3lGdW5kLldlYiIsImlzcyI6IkVtZXJnZW5jeUZ1bmQiLCJleHAiOjE3OTYyMTI5NzIsInN1YiI6ImE4ZjA0NjQxLTRhNjUtNGQ5My05MGRjLTVmZDI3ZDdkMzc5ZiIsImVtYWlsIjoicGV0cm8yQGdtYWlsLmNvbSIsImlhdCI6MTc5NjIxMTQ3MiwibmJmIjoxNzk2MjExNDcyfQ.XCILl7YT32Wh9eH2r6qBt3OvAtoz02MZIiTLZdsXitg
+  
+  
 ###
 
 POST {{EmergencyFund_HostAddress}}/api/deposits
 Content-Type: application/json
+Authorization: Bearer {{tokenA}}
 
 {
   "name": "asdf",
-  "sum": 150000,
+  "sum": 10,
   "type": "deposit",
   "interestRate": 15,
   "startDate": "2026-11-02",
@@ -17,39 +24,45 @@ Content-Type: application/json
 
 ###
 
-GET {{EmergencyFund_HostAddress}}/api/deposits/2a2d2863-eaf9-4b1a-b0fa-09df7e825fd5
+GET {{EmergencyFund_HostAddress}}/api/deposits/cce6a52c-9074-4d04-9327-d78ebd07bffe
+Authorization: Bearer {{tokenA}}
 
 ###
 
 GET {{EmergencyFund_HostAddress}}/api/deposits/
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJFbWVyZ2VuY3lGdW5kLldlYiIsImlzcyI6IkVtZXJnZW5jeUZ1bmQiLCJleHAiOjE3OTYxMzMyMjksInN1YiI6ImM2ZDViMjk2LTNlODEtNGExZC04YzVmLWQ2ZDNmMTU2NmFmZSIsImVtYWlsIjoicXNudG9uQGdtYWlsLmNvbSIsImlhdCI6MTc5NjEzMzE2OSwibmJmIjoxNzk2MTMzMTY5fQ.urqH_iruEE6ABuEH8IeA0DyGqAdwDZN0i3T21z3j8Pg
+Authorization: Bearer {{tokenB}}
+
 ###
 
 
-DELETE {{EmergencyFund_HostAddress}}/api/deposits/57f960ab-c254-48fd-9154-72a1e283cab8
+DELETE {{EmergencyFund_HostAddress}}/api/deposits/62823fd6-95f8-4f28-b55b-49462b7281b8
+Authorization: Bearer {{tokenA}}
 
 ###
 
 GET {{EmergencyFund_HostAddress}}/api/goal
+Authorization: Bearer {{tokenA}}
 
 ###
 
 PUT {{EmergencyFund_HostAddress}}/api/goal
 Content-Type: application/json
+Authorization: Bearer {{tokenA}}
 
 {
   "monthlyExpenses": 50000,
-  "months": 6,
-  "monthlySavings": 0
+  "months": 3,
+  "monthlySavings": 1000
 }
 
 ###
 
-PATCH {{EmergencyFund_HostAddress}}/api/deposits/dbe52e54-c6f2-459d-9d00-b4427790b5fc
+PATCH {{EmergencyFund_HostAddress}}/api/deposits/62823fd6-95f8-4f28-b55b-49462b7281b8
 Content-Type: application/json
+Authorization: Bearer {{tokenB}}
 
 {
-  "sum": 350000
+  "name": "aaa"
 }
 
 ###
@@ -58,7 +71,7 @@ POST {{EmergencyFund_HostAddress}}/api/auth/register
 Content-Type: application/json
 
 {
-   "email": "qsnton@gmail.com",
+   "email": "petro2@gmail.com",
    "name": "ффф",
    "password": "thatsddddd"
 }
@@ -69,7 +82,7 @@ POST {{EmergencyFund_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "Qsnton@gmail.com",
+  "email": "petro2@gmail.com",
   "password": "thatsddddd"
 }
 

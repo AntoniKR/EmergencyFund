@@ -18,10 +18,11 @@ namespace EmergencyFund.Services.Deposits
             _options = options.Value;
         }
 
-        public async Task<DepositResponse> CreateAsync(CreateDepositRequest request)
+        public async Task<DepositResponse> CreateAsync(Guid userId, CreateDepositRequest request)
         {
             var deposit = new Deposit
             {
+                UserId = userId,
                 Name = request.Name,
                 Type = request.Type.Value,
                 Sum = request.Sum.Value,
@@ -39,21 +40,21 @@ namespace EmergencyFund.Services.Deposits
             return ToResponse(result);
         }
 
-        public async Task<bool> DeleteAsync(Guid id)
+        public async Task<bool> DeleteAsync(Guid userId, Guid id)
         {
-            return await _repository.DeleteAsync(id);         
+            return await _repository.DeleteAsync(userId, id);         
         }
 
-        public async Task<IReadOnlyList<DepositResponse>> GetAllAsync()
+        public async Task<IReadOnlyList<DepositResponse>> GetAllAsync(Guid userId)
         {
-            var deposits = await _repository.GetAllAsync();
+            var deposits = await _repository.GetAllAsync(userId);
             var result = deposits.Select(ToResponse).ToList();
             return result;       
         }
 
-        public async Task<DepositResponse?> GetByIdAsync(Guid id)
+        public async Task<DepositResponse?> GetByIdAsync(Guid userId, Guid id)
         {
-            var deposit = await _repository.GetByIdAsync(id);
+            var deposit = await _repository.GetByIdAsync(userId, id);
             if(deposit is null)
             {
                 return null;
@@ -61,15 +62,16 @@ namespace EmergencyFund.Services.Deposits
             return ToResponse(deposit);
         }
 
-        public async Task<DepositResponse?> UpdateAsync(Guid id, UpdateDepositRequest request)
+        public async Task<DepositResponse?> UpdateAsync(Guid userId, Guid id, UpdateDepositRequest request)
         {
-            var deposit = await _repository.GetByIdAsync(id);
+            var deposit = await _repository.GetByIdAsync(userId, id);
             if (deposit is null)
                 return null;
             if (deposit.Type != Models.Enums.DepositType.SavingsAccount && request.Sum is not null)
                 throw new BusinessRuleException(nameof(request.Sum), "Это вклад, а не накопительный счёт. Поменять нельзя");
             var newDeposit = new Deposit
             {
+                UserId = userId,
                 Id = deposit.Id,
                 Name = request.Name ?? deposit.Name,
                 Type = deposit.Type,

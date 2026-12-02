@@ -4,11 +4,11 @@ namespace EmergencyFund.Services.Deposits
 {
     public interface IDepositService
     {
-        Task<IReadOnlyList<DepositResponse>> GetAllAsync();
-        Task<DepositResponse?> GetByIdAsync(Guid id);
-        Task<DepositResponse> CreateAsync(CreateDepositRequest request);
-        Task<DepositResponse?> UpdateAsync(Guid id, UpdateDepositRequest request);
-        Task<bool> DeleteAsync(Guid id);
+        Task<IReadOnlyList<DepositResponse>> GetAllAsync(Guid userId);
+        Task<DepositResponse?> GetByIdAsync(Guid userId, Guid id);
+        Task<DepositResponse> CreateAsync(Guid userId, CreateDepositRequest request);
+        Task<DepositResponse?> UpdateAsync(Guid userId, Guid id, UpdateDepositRequest request);
+        Task<bool> DeleteAsync(Guid userId, Guid id);
 
     }
 }
