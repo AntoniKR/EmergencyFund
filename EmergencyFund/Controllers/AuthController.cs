@@ -26,7 +26,7 @@ namespace EmergencyFund.Controllers
             return StatusCode(StatusCodes.Status201Created, user);
         }
         [HttpPost("login")]
-        public async Task<ActionResult<LoginResponse>> Login (LoginRequest request)
+        public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
         {
             var result = await _authService.LoginAsync(request);
             if (result is null)

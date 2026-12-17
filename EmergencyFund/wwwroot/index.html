@@ -17,8 +17,10 @@
         <button class="link-button" id="logout" type="button">Выйти</button>
       </div>
       <nav class="nav" aria-label="Разделы">
-        <a href="/" aria-current="page">Вклады</a>
-        <a href="/goal.html">Цель</a>
+          <a href="/dashboard.html">Главная</a>
+          <a href="/" aria-current="page">Вклады</a>
+          <a href="/currencies.html">Валюты</a>
+          <a href="/goal.html">Цель</a>
       </nav>
       <p class="balance">
         <span class="balance-label">Сейчас на вкладах и счетах</span>
@@ -50,23 +52,24 @@
         </div>
 
         <div class="field">
-          <label for="field-capitalization">Капитализация</label>
-          <select id="field-capitalization">
-            <option value="monthly">Ежемесячная</option>
-            <option value="weekly">Еженедельная</option>
-            <option value="daily">Ежедневная</option>
-            <option value="none">Без капитализации</option>
-          </select>
+            <label for="field-capitalization">Капитализация</label>
+            <select id="field-capitalization">
+                <option value="monthly">Ежемесячная</option>
+                <option value="weekly">Еженедельная</option>
+                <option value="daily">Ежедневная</option>
+                <option value="none">Без капитализации</option>
+            </select>
+            <p class="hint" id="capitalization-hint" hidden>Для накопительного счёта — всегда ежедневная.</p>
         </div>
 
         <div class="field">
           <label for="field-sum">Сумма, ₽</label>
-          <input id="field-sum" type="number" min="0.01" step="0.01" inputmode="decimal">
+          <input id="field-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         </div>
 
         <div class="field">
           <label for="field-rate">Ставка, % годовых</label>
-          <input id="field-rate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal">
+          <input id="field-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
           <p class="hint">Как в договоре с банком: 15 значит 15 %.</p>
         </div>
 

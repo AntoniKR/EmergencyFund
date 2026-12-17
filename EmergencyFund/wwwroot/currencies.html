@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Валюты — Подушка безопасности</title>
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/currencies.js" defer></script>
+</head>
+<body>
+    <main class="page">
+        <header>
+            <h1>Подушка безопасности</h1>
+            <div class="account" aria-label="Учётная запись">
+                <span class="account-email" id="account-email"></span>
+                <button class="link-button" id="logout" type="button">Выйти</button>
+            </div>
+            <nav class="nav" aria-label="Разделы">
+                <a href="/dashboard.html">Главная</a>
+                <a href="/">Вклады</a>
+                <a href="/currencies.html" aria-current="page">Валюты</a>
+                <a href="/goal.html">Цель</a>
+            </nav>
+            <p class="balance">
+                <span class="balance-label">Сейчас в валюте (в рублях)</span>
+                <span class="balance-value" id="total">0,00 ₽</span>
+            </p>
+            <p class="balance-note" id="total-note"></p>
+        </header>
+
+        <section aria-labelledby="list-title">
+            <h2 id="list-title">Валюты</h2>
+            <p class="message" id="list-message" role="status" aria-live="polite"></p>
+            <div class="ledger" id="ledger"></div>
+        </section>
+
+        <section aria-labelledby="form-title">
+            <h2 id="form-title">Добавить валюту</h2>
+            <form class="form" id="currency-form" novalidate>
+                <div class="field field-wide">
+                    <label for="field-name">Название валюты</label>
+                    <input id="field-name" type="text" maxlength="50" autocomplete="off"
+                           list="currency-list" placeholder="Например, Доллар США">
+                    <datalist id="currency-list"></datalist>
+                    <p class="hint">Начните вводить название — появятся подсказки из курсов ЦБ.</p>
+                </div>
+
+                <div class="field">
+                    <label for="field-sum">Сумма, в валюте</label>
+                    <input id="field-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+                    <p class="hint">Сколько единиц валюты у вас.</p>
+                </div>
+
+                <div class="form-errors" id="form-errors" role="alert" hidden></div>
+
+                <div class="form-actions">
+                    <button class="submit" id="submit-button" type="submit">Добавить</button>
+                </div>
+            </form>
+        </section>
+
+        <footer class="footer">
+            <span id="api-status">Проверяю связь с сервером…</span>
+        </footer>
+    </main>
+</body>
+</html>

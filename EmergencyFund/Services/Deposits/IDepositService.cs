@@ -4,7 +4,7 @@ namespace EmergencyFund.Services.Deposits
 {
     public interface IDepositService
     {
-        Task<IReadOnlyList<DepositResponse>> GetAllAsync(Guid userId);
+        Task<IEnumerable<DepositResponse>> GetAllAsync(Guid userId);
         Task<DepositResponse?> GetByIdAsync(Guid userId, Guid id);
         Task<DepositResponse> CreateAsync(Guid userId, CreateDepositRequest request);
         Task<DepositResponse?> UpdateAsync(Guid userId, Guid id, UpdateDepositRequest request);

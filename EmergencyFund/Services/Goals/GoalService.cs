@@ -1,7 +1,7 @@
 ﻿using EmergencyFund.Contracts.Goal;
 using EmergencyFund.Models;
-using EmergencyFund.Repositories.DepositRepository;
-using EmergencyFund.Repositories.GoalRepository;
+using EmergencyFund.Repositories.DepositRepositoryFolder;
+using EmergencyFund.Repositories.GoalRepositoryFolder;
 
 namespace EmergencyFund.Services.Goals
 {
@@ -17,7 +17,7 @@ namespace EmergencyFund.Services.Goals
 
         public async Task<GoalResponse?> GetAsync(Guid userId)
         {
-            var goal = await _repoGoal.GetAsync(userId);
+            var goal = await _repoGoal.GetGoalAsync(userId);
             if(goal is null)
             {
                 return null;
@@ -28,13 +28,29 @@ namespace EmergencyFund.Services.Goals
 
         public async Task<GoalResponse> SetAsync(Guid userId, SetGoalRequest request)
         {
-            Goal goal = new Goal
+            var existing = await _repoGoal.GetGoalAsync(userId);
+
+            Goal goal;
+            if(existing is null)
             {
-                MonthlyExpenses = request.MonthlyExpenses.Value,
-                Months = request.Months.Value,
-                MonthlySavings = request.MonthlySavings.Value
-            };
-            await _repoGoal.SetGoalAsync(userId, goal);
+                goal = new Goal
+                {
+                    UserId = userId,
+                    MonthlyExpenses = request.MonthlyExpenses.Value,
+                    Months = request.Months.Value,
+                    MonthlySavings = request.MonthlySavings.Value
+                };
+                await _repoGoal.AddGoalAsync(goal);
+            }
+            else
+            {
+                existing.MonthlyExpenses = request.MonthlyExpenses.Value;
+                existing.Months = request.Months.Value;
+                existing.MonthlySavings = request.MonthlySavings.Value;
+                await _repoGoal.UpdateGoalAsync(existing);
+                goal = existing;
+            }
+
             decimal currentAmount = await GetCurrentAmountAsync(userId);
             return ToResponse(goal, currentAmount);
         }
@@ -46,7 +62,7 @@ namespace EmergencyFund.Services.Goals
 
         private async Task<decimal> GetCurrentAmountAsync(Guid userId)
         {
-            IReadOnlyList<Deposit> sumDeposits = await _repoDeposits.GetAllAsync(userId);
+            IEnumerable<Deposit> sumDeposits = await _repoDeposits.GetAllDepositsAsync(userId);
             decimal currentAmount = sumDeposits.Sum(s => s.Sum);
             return currentAmount;
         }

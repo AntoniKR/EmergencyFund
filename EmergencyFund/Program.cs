@@ -2,21 +2,24 @@ using EmergencyFund.ExceptionHandler;
 using EmergencyFund.Models;
 using EmergencyFund.Options;
 using EmergencyFund.Repositories;
-using EmergencyFund.Repositories.DepositRepository;
-using EmergencyFund.Repositories.GoalRepository;
-using EmergencyFund.Repositories.UserRepository;
+using EmergencyFund.Repositories.DepositRepositoryFolder;
+using EmergencyFund.Repositories.GoalRepositoryFolder;
+using EmergencyFund.Repositories.UserRepositoryFolder;
 using EmergencyFund.Services.Auth;
 using EmergencyFund.Services.Deposits;
 using EmergencyFund.Services.Goals;
 using EmergencyFund.Services.JwtToken;
+using EmergencyFund.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.IdentityModel.Tokens.Experimental;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EmergencyFund.Services.Currencies;
+using EmergencyFund.Repositories.CurrencyRepositoryFolder;
 
 namespace EmergencyFund
 {
@@ -40,15 +43,19 @@ namespace EmergencyFund
                 });
 
 
-
+            builder.Services.AddDbContext<EmergencyDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
             builder.Services.AddScoped<IDepositService, DepositService>();
-            builder.Services.AddSingleton<IDepositRepository, InMemoryDepositRepository>();
+            builder.Services.AddScoped<IDepositRepository, DepositRepository>();
             builder.Services.AddScoped<IGoalService, GoalService>();
-            builder.Services.AddSingleton<IGoalRepository, InMemoryGoalRepository>();
+            builder.Services.AddScoped<IGoalRepository, GoalRepository>();
             builder.Services.AddScoped<IAuthService, AuthService>();
-            builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<ICurrencyService, CurrencyService>();
+            builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
+            builder.Services.AddHttpClient<CurrencyCalculator>();
+            builder.Services.AddMemoryCache();
             builder.Services.AddSingleton<TokenGenerator>();
 
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

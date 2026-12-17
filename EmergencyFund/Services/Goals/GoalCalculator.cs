@@ -5,7 +5,7 @@
         // Вычисление суммы цели
         public static decimal CalculateTarget(decimal monthlyExpenses, int months) => monthlyExpenses * months;
 
-        public static decimal CalculateProgressPercent(decimal currentAmount, decimal targetAmount) => 
+        public static decimal CalculateProgressPercent(decimal currentAmount, decimal targetAmount) => targetAmount == 0 ? 0 :
             Math.Round((currentAmount / targetAmount * 100), 2, MidpointRounding.AwayFromZero);
 
         public static decimal CalculateRemainingAmount(decimal targetAmount, decimal currentAmount) =>

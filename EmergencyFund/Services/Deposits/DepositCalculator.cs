@@ -6,11 +6,13 @@ namespace EmergencyFund.Services.Deposits
 {
     public static class DepositCalculator
     {
-        public static DateOnly? CalculateEndDate(DateOnly startDate, int? termMonths)
+        public static DateOnly CalculateEndDate(DateOnly startDate, int? termMonths)
         {
             if (termMonths is null)
             {
-                return null;
+                int lastDay = DateTime.DaysInMonth(startDate.Year, startDate.Month);
+                DateOnly endOfMonth = new DateOnly(startDate.Year, startDate.Month, lastDay);
+                return endOfMonth;
             }
             return startDate.AddMonths(termMonths.Value);
 
@@ -23,7 +25,7 @@ namespace EmergencyFund.Services.Deposits
         {
             if (termMonths is null)
             {
-                return null;
+                capitalization = Capitalization.Daily;
             }
 
             decimal annualRate = interestRate / 100;
@@ -39,7 +41,7 @@ namespace EmergencyFund.Services.Deposits
                     }
                 case Capitalization.Daily:
                     {
-                        DateOnly endDate = CalculateEndDate(startDate, termMonths).Value;
+                        DateOnly endDate = CalculateEndDate(startDate, termMonths);
                         int countDays = endDate.DayNumber - startDate.DayNumber;
 
                         for(int i = 0; i < countDays; i++)
@@ -52,7 +54,7 @@ namespace EmergencyFund.Services.Deposits
                     {
                         decimal weeklyRate = annualRate * 7 / daysInYear;
 
-                        DateOnly endDate = CalculateEndDate(startDate, termMonths).Value;
+                        DateOnly endDate = CalculateEndDate(startDate, termMonths);
                         int countDays = (endDate.DayNumber - startDate.DayNumber);
                         int countWeeks = countDays / 7;
                         int remainingDays = countDays % 7;

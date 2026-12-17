@@ -91,3 +91,12 @@ Content-Type: application/json
 GET {{EmergencyFund_HostAddress}}/api/health
 
 ###
+
+POST {{EmergencyFund_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  //RegisterRequest
+}
+
+###

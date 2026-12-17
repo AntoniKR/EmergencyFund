@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Главная — Подушка безопасности</title>
+    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/dashboard.js" defer></script>
+</head>
+<body>
+    <main class="page">
+        <header>
+            <h1>Подушка безопасности</h1>
+            <div class="account" aria-label="Учётная запись">
+                <span class="account-email" id="account-email"></span>
+                <button class="link-button" id="logout" type="button">Выйти</button>
+            </div>
+            <nav class="nav" aria-label="Разделы">
+                <a href="/dashboard.html" aria-current="page">Главная</a>
+                <a href="/">Вклады</a>
+                <a href="/currencies.html">Валюты</a>
+                <a href="/goal.html">Цель</a>
+            </nav>
+        </header>
+
+        <section aria-labelledby="total-title">
+            <h2 id="total-title">Всего активов</h2>
+            <p class="balance">
+                <span class="balance-label">Суммарно в рублях</span>
+                <span class="balance-value" id="total-assets">0,00 ₽</span>
+            </p>
+            <p class="balance-note" id="total-note"></p>
+        </section>
+
+        <section aria-labelledby="goal-title" id="goal-section">
+            <h2 id="goal-title">Цель</h2>
+            <div class="dashboard-goal" id="goal-summary" aria-live="polite"></div>
+        </section>
+
+        <section aria-labelledby="charts-title">
+            <h2 id="charts-title">Структура</h2>
+            <div class="charts">
+                <figure class="chart-card">
+                    <figcaption>Разделение активов</figcaption>
+                    <div id="allocation-chart" class="chart"></div>
+                    <ul id="allocation-legend" class="legend"></ul>
+                </figure>
+                <figure class="chart-card">
+                    <figcaption>Прогресс цели</figcaption>
+                    <div id="goal-chart" class="chart"></div>
+                    <p class="chart-note" id="goal-chart-note"></p>
+                </figure>
+            </div>
+        </section>
+
+        <section aria-labelledby="breakdown-title">
+            <h2 id="breakdown-title">По разделам</h2>
+            <div id="breakdown" class="breakdown"></div>
+        </section>
+
+        <footer class="footer">
+            <span id="api-status">Проверяю связь с сервером…</span>
+        </footer>
+    </main>
+</body>
+</html>

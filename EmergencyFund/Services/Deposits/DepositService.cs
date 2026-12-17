@@ -2,7 +2,7 @@
 using EmergencyFund.ExceptionHandler;
 using EmergencyFund.Models;
 using EmergencyFund.Options;
-using EmergencyFund.Repositories.DepositRepository;
+using EmergencyFund.Repositories.DepositRepositoryFolder;
 using Microsoft.Extensions.Options;
 
 namespace EmergencyFund.Services.Deposits
@@ -36,25 +36,25 @@ namespace EmergencyFund.Services.Deposits
             deposit.EndDate = DepositCalculator.CalculateEndDate(deposit.StartDate, deposit.Term);
             deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term, deposit.Capitalization, _options.DaysInYear);
 
-            var result = await _repository.AddAsync(deposit);
-            return ToResponse(result);
+            await _repository.AddDepositAsync(deposit);
+            return ToResponse(deposit);
         }
 
         public async Task<bool> DeleteAsync(Guid userId, Guid id)
         {
-            return await _repository.DeleteAsync(userId, id);         
+            return await _repository.DeleteDepositAsync(userId, id);         
         }
 
-        public async Task<IReadOnlyList<DepositResponse>> GetAllAsync(Guid userId)
+        public async Task<IEnumerable<DepositResponse>> GetAllAsync(Guid userId)
         {
-            var deposits = await _repository.GetAllAsync(userId);
+            var deposits = await _repository.GetAllDepositsAsync(userId);
             var result = deposits.Select(ToResponse).ToList();
             return result;       
         }
 
         public async Task<DepositResponse?> GetByIdAsync(Guid userId, Guid id)
         {
-            var deposit = await _repository.GetByIdAsync(userId, id);
+            var deposit = await _repository.GetByIdDepositAsync(userId, id);
             if(deposit is null)
             {
                 return null;
@@ -64,31 +64,21 @@ namespace EmergencyFund.Services.Deposits
 
         public async Task<DepositResponse?> UpdateAsync(Guid userId, Guid id, UpdateDepositRequest request)
         {
-            var deposit = await _repository.GetByIdAsync(userId, id);
+            var deposit = await _repository.GetByIdDepositAsync(userId, id);
             if (deposit is null)
                 return null;
             if (deposit.Type != Models.Enums.DepositType.SavingsAccount && request.Sum is not null)
                 throw new BusinessRuleException(nameof(request.Sum), "Это вклад, а не накопительный счёт. Поменять нельзя");
-            var newDeposit = new Deposit
-            {
-                UserId = userId,
-                Id = deposit.Id,
-                Name = request.Name ?? deposit.Name,
-                Type = deposit.Type,
-                Sum = request.Sum ?? deposit.Sum,
-                InterestRate = deposit.InterestRate,
-                StartDate = deposit.StartDate,
-                Term = deposit.Term,
-                Capitalization = deposit.Capitalization,
-                EndDate = deposit.EndDate
-            };
 
-            newDeposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(newDeposit.Sum, newDeposit.InterestRate, newDeposit.StartDate, newDeposit.Term, newDeposit.Capitalization, _options.DaysInYear);
 
-            var result = await _repository.UpdateAsync(newDeposit);
-            if (!result)
-                return null;
-            return ToResponse(newDeposit);
+            deposit.Name = request.Name ?? deposit.Name;
+            deposit.Sum  = request.Sum ?? deposit.Sum;
+
+            deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term, deposit.Capitalization, _options.DaysInYear);
+
+            await _repository.UpdateDepositAsync(deposit);
+
+            return ToResponse(deposit);
         }
 
         private static DepositResponse ToResponse(Deposit deposit) => new

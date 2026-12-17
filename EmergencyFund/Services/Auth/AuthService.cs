@@ -1,6 +1,6 @@
 ﻿using EmergencyFund.Contracts.Auth;
 using EmergencyFund.Models;
-using EmergencyFund.Repositories.UserRepository;
+using EmergencyFund.Repositories.UserRepositoryFolder;
 using EmergencyFund.Services.JwtToken;
 using Microsoft.AspNetCore.Identity;
 
@@ -22,14 +22,14 @@ namespace EmergencyFund.Services.Auth
         {
             var user = new User
             {
-                Email = request.Email,
+                Email = request.Email.Trim().ToLowerInvariant(),
                 PasswordHash = string.Empty,
                 Name = request.Name
             };
 
             user.PasswordHash = _hasher.HashPassword(user, request.Password);
 
-            if (await _userRepository.AddAsync(user))
+            if (await _userRepository.AddUserAsync(user))
                 return ToResponse(user);
             else
                 return null;
@@ -37,7 +37,7 @@ namespace EmergencyFund.Services.Auth
 
         public async Task<LoginResponse?> LoginAsync(LoginRequest request)
         {
-            var user = await _userRepository.GetByEmailAsync(request.Email);
+            var user = await _userRepository.GetUserByEmailAsync(request.Email.Trim().ToLowerInvariant());
             if (user is null)
                 return null;
 

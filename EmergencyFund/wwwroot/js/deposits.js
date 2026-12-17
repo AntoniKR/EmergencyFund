@@ -10,8 +10,10 @@ const capitalizationLabels = {
   none: 'без капитализации',
   daily: 'ежедневная капитализация',
   weekly: 'еженедельная капитализация',
-  monthly: 'ежемесячная капитализация'
+    monthly: 'ежемесячная капитализация'
 };
+
+const sumInput = document.getElementById('sum');
 
 const ledger = document.getElementById('ledger');
 const listMessage = document.getElementById('list-message');
@@ -28,6 +30,88 @@ const fields = {
   start: document.getElementById('field-start'),
   term: document.getElementById('field-term')
 };
+
+// ---------- Ввод суммы: запятая → точка, разряды пробелом ----------
+
+// "1 000 000,50" → "1 000 000.50"
+function formatSumInput(raw) {
+    const cleaned = raw.replace(/,/g, '.').replace(/[^\d.]/g, '');
+    const dotIndex = cleaned.indexOf('.');
+    const hasDot = dotIndex !== -1;
+
+    const parts = cleaned.split('.');
+    const intPart = parts[0];
+    const fracPart = parts.slice(1).join('').slice(0, 2);
+
+    const intFormatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+    if (hasDot) {
+        // сохраняем точку, даже если после неё ещё ничего не ввели
+        return `${intFormatted}.${fracPart}`;
+    }
+    return intFormatted;
+}
+
+// "1 000 000.50" → 1000000.5 (число для отправки)
+function parseSumInput(formatted) {
+    return Number(formatted.replace(/[\s\u00A0]/g, '')) || 0;
+}
+
+function attachSumInput(input) {
+    input.addEventListener('input', () => {
+        const pos = input.selectionStart;
+        const before = input.value;
+        const after = formatSumInput(before);
+
+        if (after === before) return;
+
+        // сохраняем курсор по количеству «значащих» символов (цифр и точки)
+        const significantBefore = before.slice(0, pos).replace(/\s/g, '').length;
+        let newPos = 0;
+        let count = 0;
+        while (newPos < after.length && count < significantBefore) {
+            if (!/\s/.test(after[newPos])) count++;
+            newPos++;
+        }
+
+        input.value = after;
+        input.setSelectionRange(newPos, newPos);
+    });
+}
+
+attachSumInput(fields.sum);
+
+// Ставка: тоже text + запятая → точка, но без разрядов (ставка маленькая) и до 2 знаков.
+function formatRateInput(raw) {
+    const cleaned = raw.replace(/,/g, '.').replace(/[^\d.]/g, '');
+    const hasDot = cleaned.includes('.');
+    const parts = cleaned.split('.');
+    const intPart = parts[0];
+    const fracPart = parts.slice(1).join('').slice(0, 2);
+    return hasDot ? `${intPart}.${fracPart}` : intPart;
+}
+
+function attachRateInput(input) {
+    input.addEventListener('input', () => {
+        const pos = input.selectionStart;
+        const before = input.value;
+        const after = formatRateInput(before);
+        if (after === before) return;
+
+        const significantBefore = before.slice(0, pos).replace(/\s/g, '').length;
+        let newPos = 0;
+        let count = 0;
+        while (newPos < after.length && count < significantBefore) {
+            if (!/\s/.test(after[newPos])) count++;
+            newPos++;
+        }
+        input.value = after;
+        input.setSelectionRange(newPos, newPos);
+    });
+}
+
+attachRateInput(fields.rate);
+
 const termField = document.getElementById('term-field');
 const formErrors = document.getElementById('form-errors');
 const submitButton = document.getElementById('submit-button');
@@ -132,7 +216,30 @@ async function deleteDeposit(deposit) {
 // ---------- Форма ----------
 
 function updateTermVisibility() {
-  termField.hidden = fields.type.value !== 'deposit';
+    termField.hidden = fields.type.value !== 'deposit';
+    updateCapitalizationForType();  
+}
+
+// Накопительный счёт: капитализация всегда ежедневная и не выбирается.
+// Вклад: капитализация снова доступна, по умолчанию ежемесячная.
+function updateCapitalizationForType() {
+    const isSavings = fields.type.value === 'savingsAccount';
+
+    fields.capitalization.disabled = isSavings;
+    if (isSavings) {
+        fields.capitalization.value = 'daily';
+    } else if (fields.capitalization.value === 'daily' && fields.capitalization.dataset.autoDaily === '1') {
+        // вернулись к вкладу после счёта — вернём дефолт
+        fields.capitalization.value = 'monthly';
+    }
+
+    // запоминаем, что daily был выставлен автоматически, а не пользователем
+    fields.capitalization.dataset.autoDaily = isSavings ? '1' : '0';
+
+    const hint = document.getElementById('capitalization-hint');
+    if (hint) {
+        hint.hidden = !isSavings;
+    }
 }
 
 function resetFormDefaults() {
@@ -141,7 +248,8 @@ function resetFormDefaults() {
   fields.start.max = today;
   fields.type.value = 'deposit';
   fields.capitalization.value = 'monthly';
-  updateTermVisibility();
+  fields.capitalization.dataset.autoDaily = '0';   // ← сброс флага
+  updateTermVisibility();                         
 }
 
 // Тело запроса строго по контракту: те же имена полей, перечисления строками, term = null у счёта.
@@ -150,11 +258,11 @@ function readForm() {
   return {
     name: fields.name.value.trim(),
     type: type,
-    sum: fields.sum.valueAsNumber,
-    interestRate: fields.rate.valueAsNumber,
+    sum: parseSumInput(fields.sum.value),
     startDate: fields.start.value,
+    interestRate: Number(fields.rate.value.replace(/[\s\u00A0]/g, '')) || 0,    startDate: fields.start.value,
     term: type === 'deposit' ? fields.term.valueAsNumber : null,
-    capitalization: fields.capitalization.value
+    capitalization: type === 'savingsAccount' ? 'daily' : fields.capitalization.value
   };
 }
 

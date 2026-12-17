@@ -15,5 +15,8 @@ namespace EmergencyFund.Models
         public Capitalization Capitalization { get; set; }   // Период капитализации
         public DateOnly? EndDate { get; set; }          // Конец вклада (если не накопительный счет)
         public decimal? EstimatedSum { get; set; }      // Сумма в конце срока (если не накопительный счет)
+
+        public User? User { get; set; }
+
     }
 }
