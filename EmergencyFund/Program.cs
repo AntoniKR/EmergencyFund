@@ -20,6 +20,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EmergencyFund.Services.Currencies;
 using EmergencyFund.Repositories.CurrencyRepositoryFolder;
+using EmergencyFund.Services.Metals;
+using EmergencyFund.Repositories.MetalRepositoryFolder;
+
 
 namespace EmergencyFund
 {
@@ -27,6 +30,8 @@ namespace EmergencyFund
     {
         public static void Main(string[] args)
         {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
@@ -55,6 +60,10 @@ namespace EmergencyFund
             builder.Services.AddScoped<ICurrencyService, CurrencyService>();
             builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
             builder.Services.AddHttpClient<CurrencyCalculator>();
+            builder.Services.AddScoped<IMetalService, MetalService>();
+            builder.Services.AddScoped<IMetalRepository, MetalRepository>();
+            builder.Services.AddHttpClient<MetalCalculator>();
+
             builder.Services.AddMemoryCache();
             builder.Services.AddSingleton<TokenGenerator>();
 

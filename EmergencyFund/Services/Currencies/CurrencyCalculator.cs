@@ -21,7 +21,7 @@ namespace EmergencyFund.Services.Currencies
             _cache = cache;
         }
 
-        // Все курсы из ЦБ, с кешем на час. Ключ — CharCode (USD, EUR…).
+        // Все курсы из ЦБ, с кешем на час. Ключ — CharCode (USD, EUR и тд)
         public async Task<Dictionary<string, CurrencyRate>> GetAllRatesCachedAsync()
         {
             if (_cache.TryGetValue(CacheKey, out Dictionary<string, CurrencyRate>? cached) && cached is not null)
@@ -32,7 +32,7 @@ namespace EmergencyFund.Services.Currencies
             _cache.Set(CacheKey, rates, CacheDuration);
             return rates;
         }
-        // Одна валюта по названию («Доллар США»): сумма в рублях, код, номинал.
+        // Одна валюта по названию (Доллар США): сумма в рублях, код, номинал
         public async Task<(decimal sumInRuble, string charCode, decimal nominal)> CalculateSumInRublesAsync(string name, decimal sum)
         {
             var rates = await GetAllRatesCachedAsync();
@@ -47,11 +47,7 @@ namespace EmergencyFund.Services.Currencies
             var sumInRuble = Math.Round(priceForOne * sum, 2, MidpointRounding.AwayFromZero);
             return (sumInRuble, rate.CharCode, rate.Nominal);
         }
-        // Чистая функция: цена за одну единицу валюты по номиналу и стоимости номинала.
-        public static decimal CalculatePriceForOneCurrency(decimal nominal, decimal value)
-        {
-            return Math.Round(value / nominal, 2, MidpointRounding.AwayFromZero);
-        }
+
 
         private static Dictionary<string, CurrencyRate> ParseRates(string json)
         {

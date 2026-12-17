@@ -27,8 +27,14 @@ const SOURCES = [
         url: '/api/currencies',
         countLabel: (items) => `${items.length} ${plural(items.length, ['валюта', 'валюты', 'валют'])}`,
         sumOf: (items) => items.reduce((acc, c) => acc + c.sumInRubles, 0)
+    },
+    {
+        key: 'metals',
+        label: 'Металлы',
+        url: '/api/metals',
+        countLabel: (items) => `${items.length} ${plural(items.length, ['металл', 'металла', 'металлов'])}`,
+        sumOf: (items) => items.reduce((acc, m) => acc + m.sumInRubles, 0)
     }
-    // { key: 'metals', label: 'Металлы', url: '/api/metals', ... },
     // { key: 'bonds',  label: 'Облигации', url: '/api/bonds', ... }
 ];
 

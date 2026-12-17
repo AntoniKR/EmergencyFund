@@ -122,6 +122,29 @@ namespace EmergencyFund.Migrations
                     b.ToTable("Goals");
                 });
 
+            modelBuilder.Entity("EmergencyFund.Models.Metal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Metals");
+                });
+
             modelBuilder.Entity("EmergencyFund.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -168,6 +191,17 @@ namespace EmergencyFund.Migrations
                 });
 
             modelBuilder.Entity("EmergencyFund.Models.Goal", b =>
+                {
+                    b.HasOne("EmergencyFund.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EmergencyFund.Models.Metal", b =>
                 {
                     b.HasOne("EmergencyFund.Models.User", "User")
                         .WithMany()

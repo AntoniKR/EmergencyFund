@@ -11,6 +11,7 @@ namespace EmergencyFund.Services
         public DbSet<Goal> Goals { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Currency> Currencies { get; set; }
+        public DbSet<Metal> Metals { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

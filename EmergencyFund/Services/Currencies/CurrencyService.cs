@@ -51,8 +51,7 @@ namespace EmergencyFund.Services.Currencies
             {
                 if (!rates.TryGetValue(c.CharCode, out var rate))
                 {
-                    // Валюты больше нет в ЦБ — пропускаем или считаем 0. Лучше пропустить с логом,
-                    // но для простоты — считаем 0, чтобы список не падал.
+                    // Валюты больше нет в ЦБ — считаем 0.
                     result.Add(ToResponse(c, 0m));
                     continue;
                 }

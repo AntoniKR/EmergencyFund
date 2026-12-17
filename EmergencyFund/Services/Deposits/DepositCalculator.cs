@@ -15,9 +15,6 @@ namespace EmergencyFund.Services.Deposits
                 return endOfMonth;
             }
             return startDate.AddMonths(termMonths.Value);
-
-            // Это удобнее,но пока тяжело для глаза
-            //return termMonths is not null ? startDate.AddMonths(termMonths.Value) : null;   // Либо такой вариант  
         }
 
 
