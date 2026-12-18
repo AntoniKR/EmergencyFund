@@ -252,6 +252,23 @@ input:focus-visible, select:focus-visible, button:focus-visible, .nav a:focus-vi
   gap: 0.75rem;
   align-items: center;
 }
+/* Результат расчёта вклада */
+.form-result {
+    grid-column: 1 / -1;
+    background: var(--paper);
+    border: 1px dashed var(--rule);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+
+.form-result .figures {
+    margin: 0;
+}
+
+.form-result .stamp {
+    margin-left: 0.25rem;
+}
+
 .submit {
   background: var(--ink);
   color: var(--paper);

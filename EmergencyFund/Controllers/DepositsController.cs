@@ -54,5 +54,11 @@ namespace EmergencyFund.Controllers
                 return NotFound();
             return result;
         }
+        [HttpPost("calculate")]
+        public async Task<ActionResult<DepositCalculationResponse>> Calculate(CreateDepositRequest request)
+        {
+            var result = await _depositService.CalculateAsync(request);
+            return Ok(result);
+        }
     }
 }

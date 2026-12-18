@@ -80,6 +80,22 @@ namespace EmergencyFund.Services.Deposits
 
             return ToResponse(deposit);
         }
+        public Task<DepositCalculationResponse> CalculateAsync(CreateDepositRequest request)
+        {
+            var endDate = DepositCalculator.CalculateEndDate(request.StartDate.Value, request.Term);
+            var estimatedSum = DepositCalculator.CalculateEstimatedSum(
+                    request.Sum.Value,
+                    request.InterestRate.Value,
+                    request.StartDate.Value,
+                    request.Term,
+                    request.Capitalization.Value,
+                    _options.DaysInYear
+                );
+
+            return Task.FromResult(new DepositCalculationResponse(endDate, estimatedSum));
+        }
+
+
 
         private static DepositResponse ToResponse(Deposit deposit) => new
             (deposit.Id,

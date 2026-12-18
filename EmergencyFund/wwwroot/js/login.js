@@ -42,7 +42,7 @@ async function logIn(email, password, errorsContainer) {
       showErrors(errorsContainer, ['Браузер не даёт сохранить вход. Проверьте, не запрещено ли хранение данных сайтов.']);
       return;
     }
-    location.replace('/dashboard.html');
+    location.replace('/');
     return;
   }
 
@@ -127,6 +127,6 @@ registerForm.addEventListener('submit', async (event) => {
 
 // Уже вошли и токен действует — на страницу входа незачем.
 if (readToken() !== null) {
-    location.replace('/dashboard.html');
+    location.replace('/');
 }
 checkHealth();

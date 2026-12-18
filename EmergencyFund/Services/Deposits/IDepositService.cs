@@ -8,6 +8,7 @@ namespace EmergencyFund.Services.Deposits
         Task<DepositResponse?> GetByIdAsync(Guid userId, Guid id);
         Task<DepositResponse> CreateAsync(Guid userId, CreateDepositRequest request);
         Task<DepositResponse?> UpdateAsync(Guid userId, Guid id, UpdateDepositRequest request);
+        Task<DepositCalculationResponse> CalculateAsync(CreateDepositRequest request);
         Task<bool> DeleteAsync(Guid userId, Guid id);
 
     }

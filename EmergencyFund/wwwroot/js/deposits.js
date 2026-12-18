@@ -115,6 +115,70 @@ attachRateInput(fields.rate);
 const termField = document.getElementById('term-field');
 const formErrors = document.getElementById('form-errors');
 const submitButton = document.getElementById('submit-button');
+const calculateButton = document.getElementById('calculate-button');
+const calcResult = document.getElementById('calc-result');
+
+async function calculateDeposit() {
+    const data = readForm();
+    const errors = validate(data);
+    if (errors.length > 0) {
+        showErrors(formErrors, errors);
+        return;
+    }
+    showErrors(formErrors, []);
+
+    calculateButton.disabled = true;
+    try {
+        const response = await apiFetch(`${API}/calculate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        if (response.status === 200) {
+            const result = await response.json();
+            renderCalcResult(result, data);
+        } else if (response.status === 400) {
+            const messages = await readProblemMessages(response);
+            showErrors(formErrors, messages.length > 0 ? messages : ['Сервер отклонил данные. Проверьте поля формы.']);
+        } else {
+            showErrors(formErrors, [`Не удалось рассчитать: сервер ответил ${response.status}.`]);
+        }
+    } catch {
+        showErrors(formErrors, ['Нет связи с сервером. Расчёт не выполнен.']);
+    } finally {
+        calculateButton.disabled = false;
+    }
+}
+
+function renderCalcResult(result, data) {
+    calcResult.replaceChildren();
+    calcResult.hidden = false;
+
+    if (result.estimatedSum === null) {
+        // накопительный счёт — срока нет, estimatedSum = null
+        calcResult.append(el('p', null, 'Для накопительного счёта срок и доход к концу срока не считаются.'));
+        return;
+    }
+
+    const income = result.estimatedSum - data.sum;
+
+    const figures = el('dl', 'figures');
+    addFigure(figures, 'Срок', `${data.term} ${plural(data.term, ['месяц', 'месяца', 'месяцев'])}`);
+    addFigure(figures, 'Дата окончания', formatDate(result.endDate));
+    addFigure(figures, 'Доход', money.format(income));
+    addFigure(figures, 'К концу срока', el('span', 'stamp', money.format(result.estimatedSum)));
+
+    calcResult.append(figures);
+}
+calculateButton.addEventListener('click', calculateDeposit);
+
+form.addEventListener('input', () => {
+    if (!calcResult.hidden) {
+        calcResult.hidden = true;
+        calcResult.replaceChildren();
+    }
+});
 
 function showListMessage(text) {
   listMessage.textContent = text;
@@ -313,6 +377,10 @@ form.addEventListener('submit', async (event) => {
       const created = await response.json();
       form.reset();
       resetFormDefaults();
+
+      calcResult.hidden = true;
+      calcResult.replaceChildren();
+
       showListMessage(`Добавлено: «${created.name}».`);
       await loadDeposits();
     } else if (response.status === 400) {

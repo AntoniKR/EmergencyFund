@@ -264,7 +264,7 @@ function renderBreakdown(assets) {
     for (const a of assets) {
         const row = el('a', 'breakdown-row');
         row.href = `/${a.key === 'deposits' ? '' : a.key + '.html'}`;
-        if (a.key === 'deposits') row.href = '/';
+        if (a.key === 'deposits') row.href = '/deposits.html';
 
         const name = el('span', 'breakdown-name');
         name.append(el('span', null, a.label));
