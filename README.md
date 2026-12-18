@@ -157,11 +157,11 @@ EmergencyFund/
 
 | Главная | Вклады |
 |---|---|
-| ![Dashboard](./docs/screenshots/dashboard.png) | ![Deposits](./docs/screenshots/deposits.png) |
+| ![Dashboard](./EmergencyFund/docs/screenshots/dashboard.png) | ![Deposits](./EmergencyFund/docs/screenshots/deposits.png) |
 
 | Валюты | Цель |
 |---|---|
-| ![Currencies](./docs/screenshots/currencies.png) | ![Goal](./docs/screenshots/goal.png) |
+| ![Currencies](./EmergencyFund/docs/screenshots/currencies.png) | ![Goal](./EmergencyFund/docs/screenshots/goal.png) |
 
 ## 🗺 Планы
 
