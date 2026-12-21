@@ -1,4 +1,5 @@
 ﻿using EmergencyFund.Contracts.Deposits;
+using EmergencyFund.Models.Enums;
 using EmergencyFund.ExceptionHandler;
 using EmergencyFund.Models;
 using EmergencyFund.Options;
@@ -34,7 +35,11 @@ namespace EmergencyFund.Services.Deposits
 
             // Вычисляем конец даты вклада и ожидаемую сумму
             deposit.EndDate = DepositCalculator.CalculateEndDate(deposit.StartDate, deposit.Term);
-            deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term, deposit.Capitalization, _options.DaysInYear);
+            if(deposit.Type == DepositType.Deposit)
+            {
+                deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term, deposit.Capitalization, _options.DaysInYear);
+            }
+            
 
             await _repository.AddDepositAsync(deposit);
             return ToResponse(deposit);
@@ -67,14 +72,20 @@ namespace EmergencyFund.Services.Deposits
             var deposit = await _repository.GetByIdDepositAsync(userId, id);
             if (deposit is null)
                 return null;
-            if (deposit.Type != Models.Enums.DepositType.SavingsAccount && request.Sum is not null)
+            if (deposit.Type != DepositType.SavingsAccount && request.Sum is not null)
                 throw new BusinessRuleException(nameof(request.Sum), "Это вклад, а не накопительный счёт. Поменять нельзя");
 
 
             deposit.Name = request.Name ?? deposit.Name;
             deposit.Sum  = request.Sum ?? deposit.Sum;
 
-            deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term, deposit.Capitalization, _options.DaysInYear);
+            // Пересчёт estimatedSum — только для вклада (у счёта он «плавающий», считается в ToResponse)
+            if (deposit.Type == DepositType.Deposit)
+            {
+                deposit.EstimatedSum = DepositCalculator.CalculateEstimatedSum(
+                    deposit.Sum, deposit.InterestRate, deposit.StartDate, deposit.Term,
+                    deposit.Capitalization, _options.DaysInYear);
+            }
 
             await _repository.UpdateDepositAsync(deposit);
 
@@ -95,19 +106,34 @@ namespace EmergencyFund.Services.Deposits
             return Task.FromResult(new DepositCalculationResponse(endDate, estimatedSum));
         }
 
+        private DepositResponse ToResponse(Deposit deposit)
+        {
+            decimal? estimatedSum = deposit.EstimatedSum;
+            DateOnly? endDate = deposit.EndDate;
+
+            if(deposit.Type == DepositType.SavingsAccount)
+            {
+                var today = DateOnly.FromDateTime(DateTime.Today);
+                endDate = DepositCalculator.CalculateEndDate(today, null);
+                estimatedSum = DepositCalculator.CalculateEstimatedSum(
+                    deposit.Sum, deposit.InterestRate, deposit.StartDate, null, deposit.Capitalization, _options.DaysInYear);
+            }
+
+            return new DepositResponse
+                (deposit.Id,
+                deposit.Name,
+                deposit.Type,
+                deposit.Sum,
+                deposit.InterestRate,
+                deposit.StartDate,
+                deposit.Term,
+                deposit.Capitalization,
+                endDate,
+                estimatedSum);
+
+        }
 
 
-        private static DepositResponse ToResponse(Deposit deposit) => new
-            (deposit.Id,
-            deposit.Name,
-            deposit.Type,
-            deposit.Sum,
-            deposit.InterestRate,
-            deposit.StartDate,
-            deposit.Term,
-            deposit.Capitalization,
-            deposit.EndDate,
-            deposit.EstimatedSum);
 
     }
 }

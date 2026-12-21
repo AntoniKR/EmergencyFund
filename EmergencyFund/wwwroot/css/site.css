@@ -81,13 +81,36 @@ h2 {
 
 /* Итог: строка остатка, как в сберегательной книжке */
 .balance {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--ink);
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between; /* основная сумма слева, будущий доход справа */
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--ink);
+}
+.balance-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+}
+
+.balance-future {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.1rem;
+}
+
+.balance-future-value {
+    font-family: var(--serif);
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--stamp); /* фиолетовый «штамп» — выделяем */
+    border-bottom: 1.5px dashed var(--stamp);
+    padding-bottom: 0.1em;
 }
 .balance-label { color: var(--muted); }
 .balance-value {

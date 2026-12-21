@@ -206,3 +206,18 @@ async function checkHealth() {
     status.textContent = 'Сервер не отвечает.';
   }
 }
+
+// Доход по накопительному счёту: с даты открытия до конца текущего месяца
+// (ежедневная капитализация, как в DepositCalculator для счёта)
+function savingsAccountIncome(deposit) {
+    const start = new Date(deposit.startDate + 'T00:00:00');
+    const now = new Date();
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);   // последний день текущего месяца
+    endOfMonth.setHours(23, 59, 59, 999);
+
+    if (start > endOfMonth) return 0;
+
+    const days = Math.max(0, Math.ceil((endOfMonth - start) / 86400000));
+    const dailyRate = deposit.interestRate / 100 / 365;
+    return deposit.sum * (Math.pow(1 + dailyRate, days) - 1);
+}

@@ -19,7 +19,12 @@ const SOURCES = [
         label: 'Вклады и счета',
         url: '/api/deposits',
         countLabel: (items) => `${items.length} ${plural(items.length, ['вклад', 'вклада', 'вкладов'])}`,
-        sumOf: (items) => items.reduce((acc, d) => acc + d.sum, 0)
+        sumOf: (items) => items.reduce((acc, d) => acc + d.sum, 0),
+        extraOf: (items) => items.reduce((acc, d) => {
+            if (d.type === 'savingsAccount') return acc + savingsAccountIncome(d);
+            if (d.estimatedSum !== null) return acc + (d.estimatedSum - d.sum);
+            return acc;
+        }, 0)
     },
     {
         key: 'currencies',
@@ -50,11 +55,12 @@ async function loadDashboard() {
         const r = results[i];
         if (r.status !== 'fulfilled') {
             // Раздел не загрузился — не валим всю страницу, просто пропускаем
-            assets.push({ key: source.key, label: source.label, count: 0, sum: 0, color: COLORS[i], error: true });
+            assets.push({ key: source.key, label: source.label, count: 0, sum: 0, extra: 0, color: COLORS[i], error: true });
             return;
         }
         const items = r.value;
         const sum = source.sumOf(items);
+        const extra = source.extraOf ? source.extraOf(items) : 0;
         total += sum;
         assets.push({
             key: source.key,
@@ -62,6 +68,7 @@ async function loadDashboard() {
             count: items.length,
             countText: source.countLabel(items),
             sum,
+            extra,
             color: COLORS[i % COLORS.length]
         });
     });
@@ -73,6 +80,15 @@ async function loadDashboard() {
 
     renderAllocation(assets.filter(a => a.sum > 0), total);
     renderBreakdown(assets);
+    const futureIncome = document.getElementById('future-income');
+    const futureIncomeWrap = document.getElementById('future-income-wrap');
+    const depositsAsset = assets.find(a => a.key === 'deposits');
+    if (depositsAsset && depositsAsset.extra > 0) {
+        futureIncome.textContent = money.format(depositsAsset.extra);
+        futureIncomeWrap.hidden = false;
+    } else {
+        futureIncomeWrap.hidden = true;
+    }
     await loadGoal(total);
 }
 

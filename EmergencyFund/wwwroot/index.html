@@ -28,10 +28,16 @@
 
         <section aria-labelledby="total-title">
             <h2 id="total-title">Всего активов</h2>
-            <p class="balance">
-                <span class="balance-label">Суммарно в рублях</span>
-                <span class="balance-value" id="total-assets">0,00 ₽</span>
-            </p>
+            <div class="balance">
+                <div class="balance-main">
+                    <span class="balance-label">Суммарно в рублях</span>
+                    <span class="balance-value" id="total-assets">0,00 ₽</span>
+                </div>
+                <div class="balance-future" id="future-income-wrap" hidden>
+                    <span class="balance-label">Будущий доход по вкладам</span>
+                    <span class="balance-future-value" id="future-income">0,00 ₽</span>
+                </div>
+            </div>
             <p class="balance-note" id="total-note"></p>
         </section>
 

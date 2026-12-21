@@ -10,25 +10,31 @@
 </head>
 <body>
   <main class="page">
-    <header>
-      <h1>Подушка безопасности</h1>
-      <div class="account" aria-label="Учётная запись">
-        <span class="account-email" id="account-email"></span>
-        <button class="link-button" id="logout" type="button">Выйти</button>
-      </div>
-      <nav class="nav" aria-label="Разделы">
-          <a href="/">Главная</a>
-          <a href="/deposits.html" aria-current="page">Вклады</a>
-          <a href="/currencies.html">Валюты</a>
-          <a href="/metals.html">Металлы</a>
-          <a href="/goal.html">Цель</a>
-      </nav>
-      <p class="balance">
-        <span class="balance-label">Сейчас на вкладах и счетах</span>
-        <span class="balance-value" id="total">0,00 ₽</span>
-      </p>
-      <p class="balance-note" id="total-note"></p>
-    </header>
+      <header>
+          <h1>Подушка безопасности</h1>
+          <div class="account" aria-label="Учётная запись">
+              <span class="account-email" id="account-email"></span>
+              <button class="link-button" id="logout" type="button">Выйти</button>
+          </div>
+          <nav class="nav" aria-label="Разделы">
+              <a href="/">Главная</a>
+              <a href="/deposits.html" aria-current="page">Вклады</a>
+              <a href="/currencies.html">Валюты</a>
+              <a href="/metals.html">Металлы</a>
+              <a href="/goal.html">Цель</a>
+          </nav>
+          <div class="balance">
+              <div class="balance-main">
+                  <span class="balance-label">Сейчас на вкладах и счетах</span>
+                  <span class="balance-value" id="total">0,00 ₽</span>
+              </div>
+              <div class="balance-future" id="future-income-wrap" hidden>
+                  <span class="balance-label">Будущий доход</span>
+                  <span class="balance-future-value" id="future-income">0,00 ₽</span>
+              </div>
+          </div>
+          <p class="balance-note" id="total-note"></p>
+      </header>
 
     <section aria-labelledby="list-title">
       <h2 id="list-title">Вклады и счета</h2>

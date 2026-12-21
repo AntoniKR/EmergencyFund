@@ -19,6 +19,11 @@ const ledger = document.getElementById('ledger');
 const listMessage = document.getElementById('list-message');
 const total = document.getElementById('total');
 const totalNote = document.getElementById('total-note');
+const futureIncome = document.getElementById('future-income');
+const futureIncomeWrap = document.getElementById('future-income-wrap');
+
+
+
 
 const form = document.getElementById('deposit-form');
 const fields = {
@@ -211,6 +216,22 @@ function renderDeposits(deposits) {
     ? ''
     : `${depositCount} ${plural(depositCount, ['вклад', 'вклада', 'вкладов'])} и ${accountCount} ${plural(accountCount, ['счёт', 'счёта', 'счетов'])}`;
 
+    // Будущий доход: для счёта — savingsAccountIncome (от startDate до конца месяца),
+    // для вклада — estimatedSum - sum (из API)
+    const future = deposits.reduce((acc, d) => {
+        if (d.type === 'savingsAccount') return acc + savingsAccountIncome(d);
+        if (d.estimatedSum !== null) return acc + (d.estimatedSum - d.sum);
+        return acc;
+    }, 0);
+
+    if (future > 0) {
+        futureIncome.textContent = money.format(future);
+        if (futureIncomeWrap) futureIncomeWrap.hidden = false;
+    } else {
+        futureIncome.textContent = '';
+        if (futureIncomeWrap) futureIncomeWrap.hidden = true;
+    }
+
   if (deposits.length === 0) {
     ledger.append(el('p', 'empty', 'Здесь появятся ваши вклады и счета. Добавьте первый через форму ниже.'));
     return;
@@ -221,7 +242,21 @@ function renderDeposits(deposits) {
     ledger.append(createEntry(deposit));
   }
 }
+// Доход по накопительному счёту: с даты открытия до конца текущего месяца
+function savingsAccountIncome(deposit) {
+    const start = new Date(deposit.startDate + 'T00:00:00');
+    const now = new Date();
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);   // последний день текущего месяца
+    endOfMonth.setHours(23, 59, 59, 999);
 
+    // если счёт открыт в будущем (не должно быть) — 0
+    if (start > endOfMonth) return 0;
+
+    const days = Math.max(0, Math.ceil((endOfMonth - start) / 86400000));
+    const dailyRate = deposit.interestRate / 100 / 365;
+    // ежедневная капитализация
+    return deposit.sum * (Math.pow(1 + dailyRate, days) - 1);
+}
 function createEntry(deposit) {
   const entry = el('article', 'entry');
 
@@ -248,11 +283,21 @@ function createEntry(deposit) {
     addFigure(figures, 'Срок', `${months}, до ${formatDate(deposit.endDate)}`);
   }
 
-  if (deposit.estimatedSum === null) {
-    addFigure(figures, 'К концу срока', 'Не считается для счёта без срока');
-  } else {
-    addFigure(figures, 'К концу срока', el('span', 'stamp', money.format(deposit.estimatedSum)));
-  }
+    // Для счёта — «До конца месяца», для вклада — «К концу срока»
+    const estimatedLabel = deposit.type === 'savingsAccount' ? 'До конца месяца' : 'К концу срока';
+
+    if (deposit.type === 'savingsAccount') {
+        const income = savingsAccountIncome(deposit);
+        const estimated = deposit.sum + income;
+        addFigure(figures, 'Доход', money.format(income));
+        addFigure(figures, 'До конца месяца', el('span', 'stamp', money.format(estimated)));
+    } else if (deposit.estimatedSum === null) {
+        addFigure(figures, 'К концу срока', 'Не считается');
+    } else {
+        const income = deposit.estimatedSum - deposit.sum;
+        addFigure(figures, 'Доход', money.format(income));
+        addFigure(figures, 'К концу срока', el('span', 'stamp', money.format(deposit.estimatedSum)));
+    }
 
   entry.append(head, deleteButton, figures);
   return entry;
