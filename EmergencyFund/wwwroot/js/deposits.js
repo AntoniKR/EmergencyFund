@@ -1,5 +1,7 @@
 // Страница вкладов. Все адреса относительные: страница и API на одном origin, поэтому CORS не нужен.
 const API = '/api/deposits';
+let currentTab = 'active'; // 'active' | 'archive'
+let availableReserve = 0;
 
 const typeLabels = {
   deposit: 'Вклад',
@@ -22,8 +24,11 @@ const totalNote = document.getElementById('total-note');
 const futureIncome = document.getElementById('future-income');
 const futureIncomeWrap = document.getElementById('future-income-wrap');
 
-
-
+const fromReserveCheckbox = document.getElementById('field-from-reserve');
+const reserveAmountField = document.getElementById('reserve-amount-field');
+const reserveAmountInput = document.getElementById('field-reserve-used');
+const reserveAvailableSpan = document.getElementById('reserve-available');
+const reserveLeftSpan = document.getElementById('reserve-left');
 
 const form = document.getElementById('deposit-form');
 const fields = {
@@ -117,11 +122,68 @@ function attachRateInput(input) {
 
 attachRateInput(fields.rate);
 
+attachSumInput(reserveAmountInput);
+
+reserveAmountInput.addEventListener('input', updateReserveLeft);
+
+fromReserveCheckbox.addEventListener('change', () => {
+    const checked = fromReserveCheckbox.checked;
+    reserveAmountField.hidden = !checked;
+
+    if (checked) {
+        const sum = parseSumInput(fields.sum.value);
+        const suggested = Math.min(availableReserve, sum);
+        reserveAmountInput.value = suggested > 0 ? formatSumInput(String(suggested)) : '';
+        updateReserveLeft();
+    } else {
+        reserveAmountInput.value = '';
+    }
+});
+
+fields.sum.addEventListener('input', () => {
+    if (fromReserveCheckbox.checked) {
+        const sum = parseSumInput(fields.sum.value);
+        // если поле reserveUsed пустое — можно подсказать min(резерв, сумма)
+        if (!reserveAmountInput.value) {
+            const suggested = Math.min(availableReserve, sum);
+            reserveAmountInput.value = suggested > 0 ? formatSumInput(String(suggested)) : '';
+        }
+        updateReserveLeft();
+    }
+});
+
 const termField = document.getElementById('term-field');
 const formErrors = document.getElementById('form-errors');
 const submitButton = document.getElementById('submit-button');
 const calculateButton = document.getElementById('calculate-button');
 const calcResult = document.getElementById('calc-result');
+
+
+
+async function loadReserve() {
+    try {
+        const [activeRes, archiveRes] = await Promise.all([
+            apiFetch(`${API}?isClosed=false`),
+            apiFetch(`${API}?isClosed=true`)
+        ]);
+        const active = activeRes.ok ? await activeRes.json() : [];
+        const archive = archiveRes.ok ? await archiveRes.json() : [];
+
+        const payoutSum = archive.reduce((acc, d) => acc + (d.payoutSum ?? 0), 0);
+        const usedSum = active.reduce((acc, d) => acc + (d.reserveUsed ?? 0), 0);
+
+        availableReserve = Math.max(0, payoutSum - usedSum);
+        reserveAvailableSpan.textContent = money.format(availableReserve);
+        updateReserveLeft();
+    } catch {
+// при ошибке оставляем 0
+    }
+}
+function updateReserveLeft() {
+    const used = parseSumInput(reserveAmountInput.value);
+    const left = Math.max(0, availableReserve - used);
+    reserveLeftSpan.textContent = money.format(left);
+}
 
 async function calculateDeposit() {
     const data = readForm();
@@ -192,105 +254,130 @@ function showListMessage(text) {
 // ---------- Список ----------
 
 async function loadDeposits() {
-  try {
-    const response = await apiFetch(API);
-    if (!response.ok) {
-      showListMessage(`Список не загрузился: сервер ответил ${response.status}.`);
-      return;
+    try {
+        const isClosed = currentTab === 'archive';
+        const response = await apiFetch(`${API}?isClosed=${isClosed}`);
+        if (!response.ok) {
+            showListMessage(`Список не загрузился: сервер ответил ${response.status}.`);
+            return;
+        }
+        renderDeposits(await response.json());
+        await loadReserve();
+    } catch {
+        showListMessage('Нет связи с сервером. Проверьте, что приложение запущено, и обновите страницу.');
     }
-    renderDeposits(await response.json());
-  } catch {
-    showListMessage('Нет связи с сервером. Проверьте, что приложение запущено, и обновите страницу.');
-  }
 }
 
 function renderDeposits(deposits) {
-  ledger.replaceChildren();
+    ledger.replaceChildren();
 
-  const totalSum = deposits.reduce((acc, deposit) => acc + deposit.sum, 0);
-  total.textContent = money.format(totalSum);
+    const isArchive = currentTab === 'archive';
 
-  const depositCount = deposits.filter(d => d.type === 'deposit').length;
-  const accountCount = deposits.length - depositCount;
-  totalNote.textContent = deposits.length === 0
-    ? ''
-    : `${depositCount} ${plural(depositCount, ['вклад', 'вклада', 'вкладов'])} и ${accountCount} ${plural(accountCount, ['счёт', 'счёта', 'счетов'])}`;
+    // Активные: total = сумма sum; Архив: total = сумма payoutSum (выплачено)
+    const totalSum = isArchive
+        ? deposits.reduce((acc, d) => acc + (d.payoutSum ?? 0), 0)
+        : deposits.reduce((acc, d) => acc + d.sum, 0);
+    total.textContent = money.format(totalSum);
 
-    // Будущий доход: для счёта — savingsAccountIncome (от startDate до конца месяца),
-    // для вклада — estimatedSum - sum (из API)
-    const future = deposits.reduce((acc, d) => {
-        if (d.type === 'savingsAccount') return acc + savingsAccountIncome(d);
-        if (d.estimatedSum !== null) return acc + (d.estimatedSum - d.sum);
-        return acc;
-    }, 0);
+    const depositCount = deposits.filter(d => d.type === 'deposit').length;
+    const accountCount = deposits.length - depositCount;
+    totalNote.textContent = deposits.length === 0
+        ? ''
+        : `${depositCount} ${plural(depositCount, ['вклад', 'вклада', 'вкладов'])} и ${accountCount} ${plural(accountCount, ['счёт', 'счёта', 'счетов'])}`;
 
-    if (future > 0) {
-        futureIncome.textContent = money.format(future);
-        if (futureIncomeWrap) futureIncomeWrap.hidden = false;
-    } else {
+    // Будущий доход — только в активных
+    if (isArchive) {
         futureIncome.textContent = '';
         if (futureIncomeWrap) futureIncomeWrap.hidden = true;
+    } else {
+        const future = deposits.reduce((acc, d) => {
+            if (d.type === 'savingsAccount') return acc + (savingsAccountMonthEndSum(d) - d.sum);
+            if (d.estimatedSum !== null) return acc + (d.estimatedSum - d.sum);
+            return acc;
+        }, 0);
+
+        if (future > 0) {
+            futureIncome.textContent = money.format(future);
+            if (futureIncomeWrap) futureIncomeWrap.hidden = false;
+        } else {
+            futureIncome.textContent = '';
+            if (futureIncomeWrap) futureIncomeWrap.hidden = true;
+        }
     }
 
-  if (deposits.length === 0) {
-    ledger.append(el('p', 'empty', 'Здесь появятся ваши вклады и счета. Добавьте первый через форму ниже.'));
-    return;
-  }
+    // Резерв: в архиве — «Выплачено», в активных — пусто
+    const reserveEl = document.getElementById('reserve');
+    if (reserveEl) {
+        if (isArchive && deposits.length > 0) {
+            reserveEl.textContent = `Выплачено: ${money.format(totalSum)}`;
+        } else {
+            reserveEl.textContent = '';
+        }
+    }
 
-  // Порядок приходит с сервера: по дате открытия, при равенстве по id (так записано в контракте).
-  for (const deposit of deposits) {
-    ledger.append(createEntry(deposit));
-  }
+    if (deposits.length === 0) {
+        ledger.append(el('p', 'empty', isArchive
+            ? 'В архиве пока пусто. Закрытые вклады и счета появятся здесь.'
+            : 'Здесь появятся ваши вклады и счета. Добавьте первый через форму ниже.'));
+        return;
+    }
+
+    for (const deposit of deposits) {
+        ledger.append(createEntry(deposit));
+    }
 }
-// Доход по накопительному счёту: с даты открытия до конца текущего месяца
-function savingsAccountIncome(deposit) {
-    const start = new Date(deposit.startDate + 'T00:00:00');
-    const now = new Date();
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);   // последний день текущего месяца
-    endOfMonth.setHours(23, 59, 59, 999);
 
-    // если счёт открыт в будущем (не должно быть) — 0
-    if (start > endOfMonth) return 0;
-
-    const days = Math.max(0, Math.ceil((endOfMonth - start) / 86400000));
-    const dailyRate = deposit.interestRate / 100 / 365;
-    // ежедневная капитализация
-    return deposit.sum * (Math.pow(1 + dailyRate, days) - 1);
-}
 function createEntry(deposit) {
-  const entry = el('article', 'entry');
+    const entry = el('article', 'entry');
 
-  const head = el('div');
-  head.append(el('h3', 'entry-name', deposit.name));
-  const typeLabel = typeLabels[deposit.type] ?? deposit.type;
-  const capitalizationLabel = capitalizationLabels[deposit.capitalization] ?? deposit.capitalization;
-  head.append(el('p', 'entry-kind', `${typeLabel}, ${capitalizationLabel}`));
+    const head = el('div');
+    head.append(el('h3', 'entry-name', deposit.name));
+    const typeLabel = typeLabels[deposit.type] ?? deposit.type;
+    const capitalizationLabel = capitalizationLabels[deposit.capitalization] ?? deposit.capitalization;
+    head.append(el('p', 'entry-kind', `${typeLabel}, ${capitalizationLabel}`));
 
-  const deleteButton = el('button', 'button-danger', 'Удалить');
-  deleteButton.type = 'button';
-  deleteButton.setAttribute('aria-label', `Удалить «${deposit.name}»`);
-  deleteButton.addEventListener('click', () => deleteDeposit(deposit));
+    const deleteButton = el('button', 'button-danger', 'Удалить');
+    deleteButton.type = 'button';
+    deleteButton.setAttribute('aria-label', `Удалить «${deposit.name}»`);
+    deleteButton.addEventListener('click', () => deleteDeposit(deposit));
 
-  const figures = el('dl', 'figures');
-  addFigure(figures, 'Сумма', money.format(deposit.sum));
-  addFigure(figures, 'Ставка', `${percent.format(deposit.interestRate)} % годовых`);
-  addFigure(figures, 'Открыт', formatDate(deposit.startDate));
+    const actions = el('div', 'entry-actions');
+    actions.append(deleteButton);
 
-  if (deposit.term === null) {
-    addFigure(figures, 'Срок', 'Без срока');
-  } else {
-    const months = `${deposit.term} ${plural(deposit.term, ['месяц', 'месяца', 'месяцев'])}`;
-    addFigure(figures, 'Срок', `${months}, до ${formatDate(deposit.endDate)}`);
-  }
+    if (!deposit.isClosed) {
+        const editButton = el('button', 'button-danger', 'Изменить');
+        editButton.type = 'button';
+        editButton.setAttribute('aria-label', `Изменить «${deposit.name}»`);
+        editButton.addEventListener('click', () => openEditInline(entry, deposit));
 
-    // Для счёта — «До конца месяца», для вклада — «К концу срока»
-    const estimatedLabel = deposit.type === 'savingsAccount' ? 'До конца месяца' : 'К концу срока';
+        const closeButton = el('button', 'button-danger', 'Закрыть');
+        closeButton.type = 'button';
+        closeButton.setAttribute('aria-label', `Закрыть «${deposit.name}»`);
+        closeButton.addEventListener('click', () => closeDeposit(entry, deposit));
 
-    if (deposit.type === 'savingsAccount') {
-        const income = savingsAccountIncome(deposit);
-        const estimated = deposit.sum + income;
+        actions.append(editButton, closeButton);
+    }
+
+    const figures = el('dl', 'figures');
+    addFigure(figures, 'Сумма', money.format(deposit.sum));
+    addFigure(figures, 'Ставка', `${percent.format(deposit.interestRate)} % годовых`);
+    addFigure(figures, 'Открыт', formatDate(deposit.startDate));
+
+    if (deposit.term === null) {
+        addFigure(figures, 'Срок', 'Без срока');
+    } else {
+        const months = `${deposit.term} ${plural(deposit.term, ['месяц', 'месяца', 'месяцев'])}`;
+        addFigure(figures, 'Срок', `${months}, до ${formatDate(deposit.endDate)}`);
+    }
+
+    if (deposit.isClosed) {
+        addFigure(figures, 'Закрыт', deposit.closedAt ? formatDate(deposit.closedAt) : '—');
+        addFigure(figures, 'Выплачено', deposit.payoutSum != null ? money.format(deposit.payoutSum) : '—');
+    } else if (deposit.type === 'savingsAccount') {
+        const monthEnd = savingsAccountMonthEndSum(deposit);
+        const income = monthEnd - deposit.sum;
         addFigure(figures, 'Доход', money.format(income));
-        addFigure(figures, 'До конца месяца', el('span', 'stamp', money.format(estimated)));
+        addFigure(figures, 'К концу месяца', el('span', 'stamp', money.format(monthEnd)));
     } else if (deposit.estimatedSum === null) {
         addFigure(figures, 'К концу срока', 'Не считается');
     } else {
@@ -298,9 +385,191 @@ function createEntry(deposit) {
         addFigure(figures, 'Доход', money.format(income));
         addFigure(figures, 'К концу срока', el('span', 'stamp', money.format(deposit.estimatedSum)));
     }
+    entry.append(head, figures, actions);
+    return entry;
+}
 
-  entry.append(head, deleteButton, figures);
-  return entry;
+// ---------- Inline-редактирование (PATCH) ----------
+function openEditInline(entry, deposit) {
+    if (entry.querySelector('.edit-form')) return;
+
+    const editForm = el('form', 'form edit-form');
+    editForm.noValidate = true;
+
+    const nameField = el('div', 'field');
+    const nameLabel = el('label', null, 'Название');
+    nameLabel.setAttribute('for', `edit-name-${deposit.id}`);
+    const nameInput = el('input');
+    nameInput.id = `edit-name-${deposit.id}`;
+    nameInput.type = 'text';
+    nameInput.maxLength = 50;
+    nameInput.value = deposit.name;
+
+    const sumField = el('div', 'field');
+    const sumLabel = el('label', null, 'Сумма, ₽');
+    sumLabel.setAttribute('for', `edit-sum-${deposit.id}`);
+    const sumInput = el('input');
+    sumInput.id = `edit-sum-${deposit.id}`;
+    sumInput.type = 'text';
+    sumInput.inputMode = 'decimal';
+    sumInput.autocomplete = 'off';
+    sumInput.value = formatSumInput(String(deposit.sum));
+    attachSumInput(sumInput);
+
+    const canEditSum = deposit.type === 'savingsAccount';
+    if (!canEditSum) {
+        sumInput.disabled = true;
+        sumInput.title = 'Сумму можно менять только у накопительного счёта';
+        const hint = el('p', 'hint', 'У вклада сумму менять нельзя — только название.');
+        sumField.append(sumLabel, sumInput, hint);
+    } else {
+        sumField.append(sumLabel, sumInput);
+    }
+
+    const errors = el('div', 'form-errors');
+    errors.hidden = true;
+
+    const actions = el('div', 'form-actions');
+    const save = el('button', 'submit', 'Сохранить');
+    save.type = 'submit';
+    const cancel = el('button', 'button-danger', 'Отмена');
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => editForm.remove());
+
+    actions.append(save, cancel);
+    nameField.append(nameLabel, nameInput);
+    editForm.append(nameField, sumField, errors, actions);
+
+    editForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const newName = nameInput.value.trim();
+        const body = {};
+        if (newName.length > 0 && newName !== deposit.name) {
+            body.name = newName;
+        }
+        if (canEditSum) {
+            const newSum = parseSumInput(sumInput.value);
+            if (newSum > 0 && newSum !== deposit.sum) {
+                body.sum = newSum;
+            }
+        }
+        if (Object.keys(body).length === 0) {
+            showErrors(errors, ['Измените хотя бы одно поле.']);
+            return;
+        }
+        showErrors(errors, []);
+
+        save.disabled = true;
+        try {
+            const response = await apiFetch(`${API}/${deposit.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            if (response.status === 200) {
+                editForm.remove();
+                showListMessage(`Вклад «${newName || deposit.name}» обновлён.`);
+                await loadDeposits();
+            } else if (response.status === 400) {
+                const messages = await readProblemMessages(response);
+                showErrors(errors, messages.length > 0 ? messages : ['Сервер отклонил данные.']);
+            } else if (response.status === 404) {
+                showListMessage(`«${deposit.name}» уже удалён, список обновлён.`);
+                editForm.remove();
+                await loadDeposits();
+            } else {
+                showErrors(errors, [`Не удалось сохранить: сервер ответил ${response.status}.`]);
+            }
+        } catch {
+            showErrors(errors, ['Нет связи с сервером. Данные не сохранены.']);
+        } finally {
+            save.disabled = false;
+        }
+    });
+
+    entry.append(editForm);
+    nameInput.focus();
+}
+// ---------- Ручное закрытие (POST /close) ----------
+
+function closeDeposit(entry, deposit) {
+    if (entry.querySelector('.close-form')) return;
+
+    const closeForm = el('form', 'form close-form');
+    closeForm.noValidate = true;
+
+    const field = el('div', 'field');
+    const label = el('label', null, `Сумма после закрытия (${deposit.name}), ₽`);
+    label.setAttribute('for', `close-sum-${deposit.id}`);
+    const input = el('input');
+    input.id = `close-sum-${deposit.id}`;
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+
+    const defaultPayout = deposit.type === 'savingsAccount'
+        ? savingsAccountCurrentSum(deposit)
+        : (deposit.estimatedSum ?? deposit.sum);
+    input.value = formatSumInput(String(defaultPayout));
+
+    attachSumInput(input);
+
+    const errors = el('div', 'form-errors');
+    errors.hidden = true;
+
+    const actions = el('div', 'form-actions');
+    const confirm = el('button', 'submit', 'Закрыть');
+    confirm.type = 'submit';
+    const cancel = el('button', 'button-danger', 'Отмена');
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => closeForm.remove());
+
+    actions.append(confirm, cancel);
+    field.append(label, input);
+    closeForm.append(field, errors, actions);
+
+    closeForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payoutSum = parseSumInput(input.value);
+        if (!(payoutSum > 0)) {
+            showErrors(errors, ['Укажите сумму после закрытия.']);
+            return;
+        }
+        showErrors(errors, []);
+
+        confirm.disabled = true;
+        try {
+            const response = await apiFetch(`${API}/${deposit.id}/close`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ payoutSum })
+            });
+
+            if (response.status === 200) {
+                closeForm.remove();
+                showListMessage(`«${deposit.name}» закрыт.`);
+                await loadDeposits();
+            } else if (response.status === 400) {
+                const messages = await readProblemMessages(response);
+                showErrors(errors, messages.length > 0 ? messages : ['Сервер отклонил данные.']);
+            } else if (response.status === 404) {
+                showListMessage(`«${deposit.name}» уже удалён, список обновлён.`);
+                closeForm.remove();
+                await loadDeposits();
+            } else {
+                showErrors(errors, [`Не удалось закрыть: сервер ответил ${response.status}.`]);
+            }
+        } catch {
+            showErrors(errors, ['Нет связи с сервером. Вклад не закрыт.']);
+        } finally {
+            confirm.disabled = false;
+        }
+    });
+
+    entry.append(closeForm);
+    input.focus();
 }
 
 async function deleteDeposit(deposit) {
@@ -363,16 +632,19 @@ function resetFormDefaults() {
 
 // Тело запроса строго по контракту: те же имена полей, перечисления строками, term = null у счёта.
 function readForm() {
-  const type = fields.type.value;
-  return {
-    name: fields.name.value.trim(),
-    type: type,
-    sum: parseSumInput(fields.sum.value),
-    startDate: fields.start.value,
-    interestRate: Number(fields.rate.value.replace(/[\s\u00A0]/g, '')) || 0,    startDate: fields.start.value,
-    term: type === 'deposit' ? fields.term.valueAsNumber : null,
-    capitalization: type === 'savingsAccount' ? 'daily' : fields.capitalization.value
-  };
+    const type = fields.type.value;
+    const fromReserve = fromReserveCheckbox.checked;
+    return {
+        name: fields.name.value.trim(),
+        type: type,
+        sum: parseSumInput(fields.sum.value),
+        startDate: fields.start.value,
+        interestRate: Number(fields.rate.value.replace(/[\s\u00A0]/g, '')) || 0,
+        term: type === 'deposit' ? fields.term.valueAsNumber : null,
+        capitalization: type === 'savingsAccount' ? 'daily' : fields.capitalization.value,
+        fromReserve: fromReserve,
+        reserveUsed: fromReserve ? parseSumInput(reserveAmountInput.value) : null
+    };
 }
 
 // Те же правила, что в контракте. Это удобство для пользователя, а не защита:
@@ -395,7 +667,18 @@ function validate(data) {
   }
   if (data.type === 'deposit' && !(Number.isInteger(data.term) && data.term > 0)) {
     errors.push('Для вклада укажите срок: целое число месяцев больше нуля.');
-  }
+    }
+    if (data.fromReserve) {
+        if (!(data.reserveUsed > 0)) {
+            errors.push('Укажите сумму из резерва больше нуля.');
+        }
+        if (data.reserveUsed > availableReserve) {
+            errors.push(`Недостаточно средств в резерве. Доступно: ${money.format(availableReserve)}.`);
+        }
+        if (data.reserveUsed > data.sum) {
+            errors.push('Сумма из резерва не может быть больше суммы вклада.');
+        }
+    }
   return errors;
 }
 
@@ -423,6 +706,11 @@ form.addEventListener('submit', async (event) => {
       form.reset();
       resetFormDefaults();
 
+      fromReserveCheckbox.checked = false;
+      reserveAmountField.hidden = true;
+      reserveAmountInput.value = '';
+      updateReserveLeft();
+
       calcResult.hidden = true;
       calcResult.replaceChildren();
 
@@ -443,6 +731,19 @@ form.addEventListener('submit', async (event) => {
 
 fields.type.addEventListener('change', updateTermVisibility);
 
+const tabActive = document.getElementById('tab-active');
+const tabArchive = document.getElementById('tab-archive');
+
+function setTab(tab) {
+    currentTab = tab;
+    tabActive.setAttribute('aria-selected', tab === 'active' ? 'true' : 'false');
+    tabArchive.setAttribute('aria-selected', tab === 'archive' ? 'true' : 'false');
+    showListMessage('');
+    loadDeposits();
+}
+
+tabActive.addEventListener('click', () => setTab('active'));
+tabArchive.addEventListener('click', () => setTab('archive'));
 if (requireLogin()) {
   setupAccountBar();
   resetFormDefaults();

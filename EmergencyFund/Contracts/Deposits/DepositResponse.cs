@@ -13,6 +13,11 @@ namespace EmergencyFund.Contracts.Deposits
     int? Term,
     Capitalization Capitalization,
     DateOnly? EndDate,
-    decimal? EstimatedSum
+    decimal? EstimatedSum,
+    bool isClosed, 
+    DateOnly? ClosedAt,
+    decimal? PayoutSum,
+    bool FromReserve,
+    decimal? ReserveUsed
     );
 }

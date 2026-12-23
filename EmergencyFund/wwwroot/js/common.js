@@ -207,17 +207,43 @@ async function checkHealth() {
   }
 }
 
-// Доход по накопительному счёту: с даты открытия до конца текущего месяца
-// (ежедневная капитализация, как в DepositCalculator для счёта)
+// Доход по накопительному счёту: с даты открытия по сегодня (включительно)
+// (ежедневная капитализация)
 function savingsAccountIncome(deposit) {
     const start = new Date(deposit.startDate + 'T00:00:00');
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+
+    if (start > today) return 0;
+
+    const days = Math.max(0, Math.ceil((today - start) / 86400000));
+    const dailyRate = deposit.interestRate / 100 / 365;
+    return deposit.sum * (Math.pow(1 + dailyRate, days) - 1);
+}
+
+// Текущая сумма по счёту на сегодня: sum + доход с даты открытия по сегодня (ежедневная капитализация)
+function savingsAccountCurrentSum(deposit) {
+    const start = new Date(deposit.startDate + 'T00:00:00');
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+
+    if (start > today) return deposit.sum;
+
+    const days = Math.max(0, Math.ceil((today - start) / 86400000));
+    const dailyRate = deposit.interestRate / 100 / 365;
+    return deposit.sum * Math.pow(1 + dailyRate, days);
+}
+
+// Сумма по счёту к концу текущего месяца (прогноз): sum + доход до конца месяца
+function savingsAccountMonthEndSum(deposit) {
+    const start = new Date(deposit.startDate + 'T00:00:00');
     const now = new Date();
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);   // последний день текущего месяца
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     endOfMonth.setHours(23, 59, 59, 999);
 
-    if (start > endOfMonth) return 0;
+    if (start > endOfMonth) return deposit.sum;
 
     const days = Math.max(0, Math.ceil((endOfMonth - start) / 86400000));
     const dailyRate = deposit.interestRate / 100 / 365;
-    return deposit.sum * (Math.pow(1 + dailyRate, days) - 1);
+    return deposit.sum * Math.pow(1 + dailyRate, days);
 }

@@ -13,7 +13,9 @@ namespace EmergencyFund.Contracts.Deposits
             [Required][Range(0, 100, MinimumIsExclusive = true, ErrorMessage = "Ставка должна быть больше 0 и меньше 100")] decimal? InterestRate,
             [Required] DateOnly? StartDate,
             int? Term,
-            [Required] Capitalization? Capitalization
+            [Required] Capitalization? Capitalization,
+            [Required] bool? FromReserve,
+            decimal? ReserveUsed
             ) : IValidatableObject
     {        
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

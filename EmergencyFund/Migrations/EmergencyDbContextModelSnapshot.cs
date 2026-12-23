@@ -61,18 +61,33 @@ namespace EmergencyFund.Migrations
                     b.Property<int>("Capitalization")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("ClosedAt")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
                     b.Property<decimal?>("EstimatedSum")
                         .HasColumnType("numeric");
 
+                    b.Property<bool>("FromReserve")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("InterestRate")
                         .HasColumnType("numeric");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal?>("PayoutSum")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ReserveUsed")
+                        .HasColumnType("numeric");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");

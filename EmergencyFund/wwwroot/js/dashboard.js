@@ -19,9 +19,20 @@ const SOURCES = [
         label: 'Вклады и счета',
         url: '/api/deposits',
         countLabel: (items) => `${items.length} ${plural(items.length, ['вклад', 'вклада', 'вкладов'])}`,
-        sumOf: (items) => items.reduce((acc, d) => acc + d.sum, 0),
+        sumOf: (items) => {
+            const total = items.reduce((acc, d) => {
+                if (d.isClosed) return acc + (d.payoutSum ?? 0);
+                return acc + d.sum;
+            }, 0);
+            const usedReserve = items.reduce((acc, d) => {
+                if (d.isClosed) return acc;
+                return acc + (d.reserveUsed ?? 0);
+            }, 0);
+            return total - usedReserve;
+        },
         extraOf: (items) => items.reduce((acc, d) => {
-            if (d.type === 'savingsAccount') return acc + savingsAccountIncome(d);
+            if (d.isClosed) return acc;
+            if (d.type === 'savingsAccount') return acc + (savingsAccountMonthEndSum(d) - d.sum);
             if (d.estimatedSum !== null) return acc + (d.estimatedSum - d.sum);
             return acc;
         }, 0)

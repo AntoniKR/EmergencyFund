@@ -18,9 +18,9 @@ namespace EmergencyFund.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<DepositResponse>>> GetAll()
+        public async Task<ActionResult<IReadOnlyList<DepositResponse>>> GetAll([FromQuery] bool? isClosed = null)
         {
-            var result = await _depositService.GetAllAsync(User.GetUserId());
+            var result = await _depositService.GetAllAsync(User.GetUserId(), isClosed);
             return Ok(result);
         }
         [HttpGet("{id}")]
@@ -58,6 +58,14 @@ namespace EmergencyFund.Controllers
         public async Task<ActionResult<DepositCalculationResponse>> Calculate(CreateDepositRequest request)
         {
             var result = await _depositService.CalculateAsync(request);
+            return Ok(result);
+        }
+        [HttpPost("{id}/close")]
+        public async Task<ActionResult> Close(Guid id, CloseDepositRequest request)
+        {
+            var result = await _depositService.CloseAsync(User.GetUserId(), id, request);
+            if (result is null)
+                return NotFound();
             return Ok(result);
         }
     }

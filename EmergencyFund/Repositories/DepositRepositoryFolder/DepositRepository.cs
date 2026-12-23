@@ -12,10 +12,10 @@ namespace EmergencyFund.Repositories.DepositRepositoryFolder
             _db = db;
         }
 
-        public async Task<IEnumerable<Deposit>> GetAllDepositsAsync(Guid userId)
+        public async Task<IEnumerable<Deposit>> GetAllDepositsAsync(Guid userId, bool? isClosed = null)
         {
             var deposits = await _db.Deposits
-                .Where(d => d.UserId == userId)
+                .Where(d => d.UserId == userId && (isClosed == null || d.IsClosed == isClosed)) // Фильтр на закрытые или открытые депозиты
                 .OrderBy(d => d.StartDate)
                 .ThenBy(d => d.Id)
                 .ToListAsync();               
@@ -52,6 +52,10 @@ namespace EmergencyFund.Repositories.DepositRepositoryFolder
             _db.Deposits.Remove(depositDeleted);
             await _db.SaveChangesAsync();
             return true;
+        }
+        public async Task SaveRangeAsync(IEnumerable<Deposit> deposits)
+        {
+            await _db.SaveChangesAsync();
         }
     }
 }
